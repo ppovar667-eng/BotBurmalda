@@ -11,6 +11,7 @@ import {
   parsePocketFastCandleHistory,
   parsePocketHistoryResponse,
   parsePocketSocketIoEvent,
+  pocketFeedAuthFormatIssue,
   pocketFeedUrlForAuth,
   pocketHistoryMatchesRequest,
 } from "./pocket-feed-frame.ts";
@@ -116,6 +117,15 @@ test("rejects malformed or non-auth frames when selecting Pocket Option region",
   assert.equal(pocketFeedUrlForAuth('42["updateAssets",[]]'), null);
   assert.equal(pocketFeedUrlForAuth('42["auth",{"session":"redacted"}]'), null);
   assert.equal(pocketFeedUrlForAuth("not an auth frame"), null);
+});
+
+test("classifies auth format failures without exposing credential data", () => {
+  assert.equal(pocketFeedAuthFormatIssue("not an auth frame"), "invalid_json");
+  assert.equal(pocketFeedAuthFormatIssue('42["updateAssets",[]]'), "wrong_event");
+  assert.equal(pocketFeedAuthFormatIssue('42["auth",null]'), "invalid_payload");
+  assert.equal(pocketFeedAuthFormatIssue('42["auth",{"sessionToken":"redacted","isDemo":1}]'), "missing_session");
+  assert.equal(pocketFeedAuthFormatIssue('42["auth",{"session":"redacted"}]'), "invalid_demo_mode");
+  assert.equal(pocketFeedAuthFormatIssue('42["auth",{"session":"redacted","isDemo":true}]'), null);
 });
 
 test("builds both Pocket Option market stream subscription frames", () => {

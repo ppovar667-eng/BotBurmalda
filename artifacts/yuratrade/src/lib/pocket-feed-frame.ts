@@ -61,23 +61,51 @@ export type PocketFastHistory = {
   ticks: Array<{ time: number; price: number }>;
 };
 
+type PocketAuthParseResult =
+  | { payload: Record<string, unknown>; issue: null }
+  | { payload: null; issue: "invalid_json" | "wrong_event" | "invalid_payload" | "missing_session" | "invalid_demo_mode" };
+
 /** Accept a captured Socket.IO auth frame or its JSON payload. Never log it. */
-function parsePocketAuth(auth: string): Record<string, unknown> | null {
+function parsePocketAuthResult(auth: string): PocketAuthParseResult {
   const frame = auth.trim();
+  if (!frame) return { payload: null, issue: "invalid_json" };
+
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(frame.startsWith("42") ? frame.slice(2) : frame);
-    const payload = Array.isArray(parsed)
-      ? parsed[0] === "auth" ? parsed[1] : null
-      : parsed;
-    if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
-    const record = payload as Record<string, unknown>;
-    // The quote server requires its own session credential. A cabinet
-    // sessionToken belongs to a different connection and cannot replace it.
-    if (typeof record.session !== "string" || !record.session.trim()) return null;
-    return record;
+    parsed = JSON.parse(frame.startsWith("42") ? frame.slice(2) : frame);
   } catch {
-    return null;
+    return { payload: null, issue: "invalid_json" };
   }
+
+  let payload: unknown = parsed;
+  if (Array.isArray(parsed)) {
+    if (parsed[0] !== "auth") return { payload: null, issue: "wrong_event" };
+    payload = parsed[1];
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return { payload: null, issue: "invalid_payload" };
+  }
+
+  const record = payload as Record<string, unknown>;
+  // The quote server requires its own session credential. A cabinet
+  // sessionToken belongs to a different connection and cannot replace it.
+  if (typeof record.session !== "string" || !record.session.trim()) {
+    return { payload: null, issue: "missing_session" };
+  }
+  const isDemo = record.isDemo;
+  if (![true, false, 0, 1, "0", "1"].includes(isDemo as boolean | number | string)) {
+    return { payload: null, issue: "invalid_demo_mode" };
+  }
+  return { payload: record, issue: null };
+}
+
+function parsePocketAuth(auth: string): Record<string, unknown> | null {
+  return parsePocketAuthResult(auth).payload;
+}
+
+/** Return a fixed, non-sensitive reason when the configured auth shape is invalid. */
+export function pocketFeedAuthFormatIssue(auth: string): PocketAuthParseResult["issue"] {
+  return parsePocketAuthResult(auth).issue;
 }
 
 export function buildPocketAuthFrame(auth: string): string | null {

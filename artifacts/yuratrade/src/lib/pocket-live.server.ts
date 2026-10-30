@@ -48,6 +48,7 @@ import {
   parsePocketFastHistory,
   parsePocketFastCandleHistory,
   parsePocketHistoryResponse,
+  pocketFeedAuthFormatIssue,
   pocketFeedUrlForAuth,
   pocketHistoryMatchesRequest,
 } from "./pocket-feed-frame";
@@ -655,7 +656,7 @@ function handleMessage(current: WebSocket, message: string) {
     const authFrame = buildPocketAuthFrame(FEED_AUTH);
     if (!authFrame) {
       connectionError = "Неверный формат авторизации Pocket Option.";
-      console.error("[pocket-feed-auth-format-invalid]");
+      console.error("[pocket-feed-auth-format-invalid]", pocketFeedAuthFormatIssue(FEED_AUTH));
       current.close();
       return;
     }
@@ -840,7 +841,7 @@ function connect() {
   if (!feedUrl) {
     connectionError =
       "Неверная авторизация потока котировок Pocket Option: скопируйте auth-кадр соединения po.market с полями session и isDemo. Кадр кабинета с sessionToken не подходит.";
-    console.error("[pocket-feed-auth-format-invalid]");
+    console.error("[pocket-feed-auth-format-invalid]", pocketFeedAuthFormatIssue(FEED_AUTH));
     throw new Error(connectionError);
   }
   if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === 0)) return;
