@@ -45,6 +45,12 @@ Pocket Option history requests need a time-based unique `index` and an `offset` 
 
 **How to apply:** match the provider client's request ID shape and preserve its period-scaled offset semantics when changing the history request path.
 
+The Pocket Option auth frame must remain valid JSON with ordinary ASCII quotes; typographic quotation marks cause a local `invalid_json` failure before the WebSocket handshake. Never echo session content into logs or chat. If a session is exposed, rotate it and store the replacement only in Replit Secrets.
+
+**Why:** a pasted frame with typographic quotes was rejected before connection; a fresh frame stored through the secure secret flow authenticated successfully.
+
+**How to apply:** when diagnosing `auth-format-invalid`, log only a fixed parse-reason category. After rotation, verify `successauth`, asset catalog delivery, fresh stream ticks, and history responses.
+
 Treat fresh ticks and fresh candle history as separate requirements. The user approved using Pocket Option's `updateHistoryNewFast` ticks to reconstruct missing closed bars only when each minute has at least four samples spanning 70% of the interval; otherwise keep rejecting stale history. Preserve the user's minimum payout filter unless they explicitly change it.
 
 **Why:** Pocket Option's regular history lagged by several minutes, while the user asked for signals when requested and authorized the provider's fast-history path with a coverage safeguard.
