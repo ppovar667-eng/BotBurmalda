@@ -1,0 +1,14 @@
+- [Market data feed](market-data-feed.md) — page history; require `successauth` and subscribe with `subscribeSymbol`/`changeSymbol`/`subfor`.
+- [Signal preparation flow](signal-preparation.md) — show the pair countdown only after a signal is ready; recheck the minute-entry window and quote before issuing.
+- [Signal model](signal-model.md) — use expiry-matched candle intervals and treat ADX as context, not an automatic no-signal cutoff.
+- [Rotating signal candidates](signal-candidate-rotation.md) — rotate one pair at a time through the 20 highest-payout eligible OTC currency pairs.
+- [Referral scope](referral-scope.md) — keep the bot chat-based, deny unrecognized partner IDs, and preserve one-to-one Telegram↔Pocket Option links.
+- [Signal statistics integrity](signal-statistics.md) — report verified browser-local outcomes only; never seed synthetic historical performance.
+- [Telegram bot credentials](telegram-bot-credentials.md) — use the same Replit secret for Bot API requests, webhook registration, and Mini App signature checks.
+- [TanStack dev RPC diagnostics](tanstack-dev-rpc.md) — use the current Vite-generated function ID and same-origin `Origin` header for live dev calls.
+- [Node TypeScript tests](node-typescript-tests.md) — Node's built-in type-strip runner needs explicit `.ts` specifiers for relative ESM imports.
+- [Managed database publishing](managed-db-publishing.md) — keep app migrations in development; let Replit Publish apply production schema changes.
+- [Dev broker feed isolation](dev-broker-feed-isolation.md) — a Vite bootstrap feed may not share tick/history state with server-function execution; verify both paths.
+- [pnpm deployment bootstrap](pnpm-deployment-bootstrap.md) — distinguish Replit's pnpm bootstrap failure from dependency or app-build failures; validate with Corepack.
+- [Signal access balance](signal-access-balance.md) — signal access starts at $50, while the Basic tier remains listed at $60 and retains its existing daily limit.
+- [Nitro deployment output](nitro-deployment-output.md) — keep `.vercel/output` in the deployment context; the preview server requires generated Nitro metadata.
