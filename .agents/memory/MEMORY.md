@@ -13,3 +13,4 @@
 - [Signal access balance](signal-access-balance.md) — signal access starts at $50, while the Basic tier remains listed at $60 and retains its existing daily limit.
 - [Nitro deployment output](nitro-deployment-output.md) — keep `.vercel/output` in the deployment context; the preview server requires generated Nitro metadata.
 - [Replit artifact location](replit-artifact-location.md) — keep runnable web artifacts directly under `artifacts/<slug>`; nested repository copies may not route in preview.
+- [Better Auth generic OAuth](better-auth-generic-oauth.md) — newer generic OAuth providers use the standard social sign-in endpoints; check installed API types when upgrading.
