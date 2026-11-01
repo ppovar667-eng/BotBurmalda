@@ -112,7 +112,7 @@ const messages: Record<
   },
 };
 
-const SIGNAL_AI_URL = "https://vlados-trade-trading-dashboard.replit.app/";
+const SIGNAL_AI_URL = "https://yura-trade-trading-dashboard.replit.app/";
 const SUPPORT_URL = "https://t.me/vladosprime1";
 export const TELEGRAM_LANGUAGE_CALLBACK_DATA = "primebot:language";
 export const TELEGRAM_INSTRUCTIONS_CALLBACK_DATA = "primebot:instructions";

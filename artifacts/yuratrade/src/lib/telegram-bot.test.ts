@@ -57,7 +57,7 @@ test("verified-user menu has localized actions and the configured destinations",
   );
   const openButton = reply.inline_keyboard[0]?.[0];
   assert.ok(openButton && "web_app" in openButton);
-  assert.equal(openButton.web_app.url, "https://vlados-trade-trading-dashboard.replit.app/");
+  assert.equal(openButton.web_app.url, "https://yura-trade-trading-dashboard.replit.app/");
   const languageButton = reply.inline_keyboard[1]?.[0];
   assert.ok(languageButton && "callback_data" in languageButton);
   assert.equal(languageButton.callback_data, TELEGRAM_LANGUAGE_CALLBACK_DATA);
