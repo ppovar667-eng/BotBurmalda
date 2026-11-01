@@ -8,7 +8,7 @@ router = "path"
 
 [[services]]
 name = "web"
-paths = [ "/", "/api/ticks" ]
+paths = [ "/", "/api/ticks", "/telegram/webhook" ]
 localPort = 18682
 
 [services.development]
