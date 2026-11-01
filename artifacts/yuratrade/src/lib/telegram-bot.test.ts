@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import {
   ALREADY_REGISTERED_CALLBACK_DATA,
   buildTelegramInstructions,
@@ -16,7 +17,7 @@ import {
   TELEGRAM_LANGUAGE_CALLBACK_DATA,
   telegramLocaleCallbackData,
 } from "./telegram-bot.ts";
-import { isAdminId, isValidPocketOptionId } from "./pocket-admin.ts";
+import { ADMIN_IDS, isAdminId, isValidPocketOptionId } from "./pocket-admin.ts";
 import {
   telegramAdminBypassForPocketId,
 } from "./telegram-admin.ts";
@@ -43,6 +44,9 @@ test("start message has registration and already-registered buttons, without Min
     }],
   ]);
   assert.equal(JSON.stringify(reply).includes("web_app"), false);
+  assert.match(reply.text, /админ-ID.*регистрация и депозит не нужны/s);
+  assert.match(buildTelegramStartReply("uk").text, /адмін-ID.*реєстрація та депозит не потрібні/s);
+  assert.match(buildTelegramStartReply("en").text, /configured admin ID.*registration and a deposit are not required/s);
 });
 
 test("verified-user menu has localized actions and the configured destinations", () => {
@@ -145,6 +149,16 @@ test("configured admin IDs bypass verification when entered in Telegram", () => 
   }
   assert.equal(isValidPocketOptionId("12345678"), false);
   assert.equal(telegramAdminBypassForPocketId("123456789"), null);
+});
+
+test("admin-access migration permits every configured admin ID", async () => {
+  const migration = await readFile(
+    new URL("../../migrations/0005_telegram_admin_access_ids.sql", import.meta.url),
+    "utf8",
+  );
+  for (const id of ADMIN_IDS) {
+    assert.ok(migration.includes(`'${id}'`), `migration must allow admin ID ${id}`);
+  }
 });
 
 test("admin verification is independent of partner registration and deposit results", () => {

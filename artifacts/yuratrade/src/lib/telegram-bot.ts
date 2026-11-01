@@ -36,7 +36,7 @@ const messages: Record<
   }
 > = {
   ru: {
-    start: "Привет! Зарегистрируйтесь в Pocket Option по партнёрской ссылке и внесите депозит. Если вы уже зарегистрированы, нажмите кнопку ниже — бот проверит ваш ID и сообщит дневной лимит.",
+    start: "Для обычного доступа зарегистрируйтесь в Pocket Option по партнёрской ссылке и внесите депозит. Если у вас настроенный админ-ID, регистрация и депозит не нужны: нажмите «Уже зарегистрирован» и отправьте свой Pocket Option ID.",
     register: "Регистрация в Pocket Option",
     alreadyRegistered: "Уже зарегистрирован",
     askId: "Отправьте Pocket Option ID ответом на это сообщение. Обычные ID состоят из 9 цифр; настроенные админ-ID тоже принимаются.",
@@ -61,7 +61,7 @@ const messages: Record<
     instructionsText: "Как пользоваться SignalAI:\n1. Нажмите «Открыть SignalAI».\n2. Выберите доступную валютную пару и срок сигнала.\n3. Дождитесь окончания таймера и проверьте актуальные котировки перед входом.\n\nСделки выполняются вручную. Сигналы не гарантируют прибыль — торгуйте ответственно.",
   },
   uk: {
-    start: "Вітаємо! Зареєструйтеся в Pocket Option за партнерським посиланням і внесіть депозит. Якщо ви вже зареєстровані, натисніть кнопку нижче — бот перевірить ваш ID і повідомить денний ліміт.",
+    start: "Для звичайного доступу зареєструйтеся в Pocket Option за партнерським посиланням і внесіть депозит. Якщо у вас налаштований адмін-ID, реєстрація та депозит не потрібні: натисніть «Уже зареєстрований» і надішліть свій Pocket Option ID.",
     register: "Реєстрація в Pocket Option",
     alreadyRegistered: "Уже зареєстрований",
     askId: "Надішліть Pocket Option ID у відповідь на це повідомлення. Звичайні ID містять 9 цифр; налаштовані адмін-ID також приймаються.",
@@ -86,7 +86,7 @@ const messages: Record<
     instructionsText: "Як користуватися SignalAI:\n1. Натисніть «Відкрити SignalAI».\n2. Оберіть доступну валютну пару та строк сигналу.\n3. Дочекайтеся завершення таймера й перевірте актуальні котирування перед входом.\n\nУгоди виконуються вручну. Сигнали не гарантують прибуток — торгуйте відповідально.",
   },
   en: {
-    start: "Welcome! Register with Pocket Option using the partner link and make a deposit. If you are already registered, tap the button below and the bot will verify your ID and show your daily limit.",
+    start: "Regular access requires Pocket Option registration through the partner link and a deposit. If you have a configured admin ID, registration and a deposit are not required: tap “Already registered” and send your Pocket Option ID.",
     register: "Register with Pocket Option",
     alreadyRegistered: "Already registered",
     askId: "Reply to this message with your Pocket Option ID. Regular IDs have 9 digits; configured admin IDs are accepted too.",
