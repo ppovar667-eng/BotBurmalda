@@ -1,9 +1,13 @@
 import { createHash } from "node:crypto";
 import { logger } from "./logger";
 
-const APP_ORIGIN = "https://vlados-trade-trading-dashboard.replit.app";
+const APP_ORIGIN = "https://yura-trade-trading-dashboard.replit.app";
 const TELEGRAM_WEBHOOK_URL = `${APP_ORIGIN}/telegram/webhook`;
-const PREVIOUS_TELEGRAM_WEBHOOK_URL = `${APP_ORIGIN}/api/telegram/webhook`;
+const LEGACY_TELEGRAM_WEBHOOK_URLS = new Set([
+  "https://vlados-trade-trading-dashboard.replit.app/telegram/webhook",
+  "https://vlados-trade-trading-dashboard.replit.app/api/telegram/webhook",
+  `${APP_ORIGIN}/api/telegram/webhook`,
+]);
 
 type TelegramApiEnvelope<T> = {
   ok: boolean;
@@ -97,7 +101,7 @@ export async function ensureTelegramWebhook(): Promise<void> {
     if (
       current.url &&
       current.url !== TELEGRAM_WEBHOOK_URL &&
-      current.url !== PREVIOUS_TELEGRAM_WEBHOOK_URL
+      !LEGACY_TELEGRAM_WEBHOOK_URLS.has(current.url)
     ) {
       logger.error(
         { existingWebhookOrigin: webhookOrigin(current.url) },
