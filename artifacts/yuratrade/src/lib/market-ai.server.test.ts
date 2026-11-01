@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  activeGeminiModel,
   acceptsMarketAiReview,
   analyzeMarketCandidates,
   GEMINI_MAX_OUTPUT_TOKENS,
@@ -18,8 +19,24 @@ import {
 import type { MarketCandle } from "./signal-model.server.ts";
 import { SIGNAL_ANALYSIS_TIMEOUT_MS } from "./signal-config.ts";
 
-test("direct market analysis uses the supported Gemini 3.8 Flash model when no proxy is configured", () => {
+test("market analysis requires the managed Replit Gemini integration", () => {
   assert.equal(DIRECT_AI_MODEL, "gemini-3.8-flash");
+  assert.throws(
+    () => activeGeminiModel({ GEMINI_PRIMARY_API_KEY: "unused", GEMINI_API_KEY: "unused" }),
+    /Gemini от Replit не настроен/,
+  );
+  assert.deepEqual(
+    activeGeminiModel({
+      AI_INTEGRATIONS_GEMINI_BASE_URL: "https://gemini.invalid",
+      AI_INTEGRATIONS_GEMINI_API_KEY: "managed-key",
+      GEMINI_PRIMARY_API_KEY: "unused",
+    }),
+    {
+      model: "gemini-3.8-flash",
+      label: "Gemini 3.8 Flash",
+      proxyBaseUrl: "https://gemini.invalid",
+    },
+  );
 });
 
 test("proxy Gemini Flash keeps the required output token limit without extra reasoning delay", () => {
@@ -389,7 +406,7 @@ test("analysis submits only one pair even when multiple candidates are provided"
   assert.equal(input.pair, "EUR/USD OTC");
 });
 
-test("primary Gemini is used first and the fallback is called only after a primary error", async () => {
+test("managed Gemini is used first and retried only after an error", async () => {
   const candles = risingCandles(40);
   const last = candles.at(-1)!;
   let primaryCalls = 0;

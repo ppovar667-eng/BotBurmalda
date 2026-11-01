@@ -14,3 +14,4 @@
 - [Nitro deployment output](nitro-deployment-output.md) — keep `.vercel/output` in the deployment context; the preview server requires generated Nitro metadata.
 - [Replit artifact location](replit-artifact-location.md) — keep runnable web artifacts directly under `artifacts/<slug>`; nested repository copies may not route in preview.
 - [Better Auth generic OAuth](better-auth-generic-oauth.md) — newer generic OAuth providers use the standard social sign-in endpoints; check installed API types when upgrading.
+- [Managed Gemini provider](managed-gemini.md) — use Replit Gemini exclusively for signal analysis; retain but do not use the direct primary-key secret.

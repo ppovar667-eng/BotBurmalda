@@ -75,17 +75,14 @@ export function activeGeminiModel(
 ): ActiveGeminiModel {
   const hasProxyBase = Boolean(env.AI_INTEGRATIONS_GEMINI_BASE_URL);
   const hasProxyKey = Boolean(env.AI_INTEGRATIONS_GEMINI_API_KEY);
-  if (hasProxyBase || hasProxyKey) {
-    if (!hasProxyBase || !hasProxyKey) {
-      throw new Error("Настройки Gemini proxy неполные. Сигнал не выдан.");
-    }
-    return {
-      model: PROXY_AI_MODEL,
-      label: PROXY_AI_MODEL_LABEL,
-      proxyBaseUrl: env.AI_INTEGRATIONS_GEMINI_BASE_URL,
-    };
+  if (!hasProxyBase || !hasProxyKey) {
+    throw new Error("Gemini от Replit не настроен. Сигнал не выдан.");
   }
-  return { model: DIRECT_AI_MODEL, label: DIRECT_AI_MODEL_LABEL };
+  return {
+    model: PROXY_AI_MODEL,
+    label: PROXY_AI_MODEL_LABEL,
+    proxyBaseUrl: env.AI_INTEGRATIONS_GEMINI_BASE_URL,
+  };
 }
 
 const clients = new Map<string, GoogleGenAI>();
@@ -113,28 +110,13 @@ const geminiFetch: typeof fetch = async (input, init) => {
   return response;
 };
 
-type MarketAiProvider = "primary" | "fallback";
-
-function getGeminiClient(provider: MarketAiProvider = "fallback") {
-  const model = provider === "primary"
-    ? { model: DIRECT_AI_MODEL, label: DIRECT_AI_MODEL_LABEL }
-    : activeGeminiModel();
-  const hasProxy = Boolean(model.proxyBaseUrl);
-  const apiKey = provider === "primary"
-    ? process.env.GEMINI_PRIMARY_API_KEY
-    : hasProxy
-      ? process.env.AI_INTEGRATIONS_GEMINI_API_KEY
-      : process.env.GEMINI_API_KEY;
+function getGeminiClient() {
+  const model = activeGeminiModel();
+  const apiKey = process.env.AI_INTEGRATIONS_GEMINI_API_KEY;
   if (!apiKey) {
-    throw new Error(
-      provider === "primary"
-        ? "Основной Gemini не настроен. Добавьте GEMINI_PRIMARY_API_KEY в Replit Secrets."
-        : hasProxy
-          ? "Настройки резервного Gemini proxy неполные. Сигнал не выдан."
-          : "Резервный Gemini не настроен. Подключите Replit Gemini proxy.",
-    );
+    throw new Error("Gemini от Replit не настроен. Сигнал не выдан.");
   }
-  const identity = `${provider}\u0000${model.model}\u0000${apiKey}\u0000${model.proxyBaseUrl ?? ""}`;
+  const identity = `${model.model}\u0000${apiKey}\u0000${model.proxyBaseUrl ?? ""}`;
   let client = clients.get(identity);
   let controller = controllers.get(identity);
   if (!controller) {
@@ -373,7 +355,6 @@ type ReviewCompletionRequest = (messages: ReviewMessage[], options?: { signal: A
 function requestMarketAiCompletion(
   messages: ReviewMessage[],
   options: { signal: AbortSignal; timeoutMs: number } | undefined,
-  provider: MarketAiProvider,
 ) {
   const system = messages
     .filter((message) => message.role === "system")
@@ -383,7 +364,7 @@ function requestMarketAiCompletion(
     .filter((message) => message.role === "user")
     .map((message) => message.content)
     .join("\n\n");
-  const { client: gemini, model, controller } = getGeminiClient(provider);
+  const { client: gemini, model, controller } = getGeminiClient();
   const key = createHash("sha256").update(JSON.stringify([model.model, system, userPrompt])).digest("hex");
   const deadline = Date.now() + (options?.timeoutMs ?? SIGNAL_ANALYSIS_TIMEOUT_MS);
 
@@ -619,14 +600,14 @@ export async function analyzeMarketCandidates(
   const deadline = Date.now() + timeoutMs;
   const primaryTimeoutMs = Math.max(1, Math.floor(timeoutMs / 2));
   const primaryRequest = options.request ?? ((messages, requestOptions) =>
-    requestMarketAiCompletion(messages, requestOptions, "primary"));
+    requestMarketAiCompletion(messages, requestOptions));
   const runReview = (request: ReviewCompletionRequest, remainingMs: number) =>
     requestMarketAiReviewOnce(request, baseMessages, [candidate.symbol], remainingMs);
   try {
     return await runReview(primaryRequest, primaryTimeoutMs);
   } catch (primaryError) {
     const fallbackRequest = options.fallbackRequest ?? ((messages, requestOptions) =>
-      requestMarketAiCompletion(messages, requestOptions, "fallback"));
+      requestMarketAiCompletion(messages, requestOptions));
     const remainingMs = deadline - Date.now();
     if (remainingMs <= 0) throw primaryError;
     console.warn("[signal-ai-fallback]", JSON.stringify({
