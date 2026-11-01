@@ -598,7 +598,7 @@ export async function analyzeMarketCandidates(
   ];
   const timeoutMs = options.timeoutMs ?? SIGNAL_ANALYSIS_TIMEOUT_MS;
   const deadline = Date.now() + timeoutMs;
-  const primaryTimeoutMs = Math.max(1, Math.floor(timeoutMs / 2));
+  const primaryTimeoutMs = timeoutMs;
   const primaryRequest = options.request ?? ((messages, requestOptions) =>
     requestMarketAiCompletion(messages, requestOptions));
   const runReview = (request: ReviewCompletionRequest, remainingMs: number) =>

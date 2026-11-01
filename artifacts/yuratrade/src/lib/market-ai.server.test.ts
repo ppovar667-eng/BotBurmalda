@@ -469,6 +469,35 @@ test("a successful primary Gemini response does not call the fallback", async ()
   assert.equal(fallbackCalls, 0);
 });
 
+test("the primary Gemini request receives the full remaining analysis budget", async () => {
+  const candles = risingCandles(40);
+  const last = candles.at(-1)!;
+  const budget = 8_000;
+  let receivedTimeout: number | undefined;
+  const result = await analyzeMarketCandidates(
+    120,
+    60,
+    [{
+      symbol: "EURUSD_otc",
+      name: "EUR/USD OTC",
+      candles,
+      currentPrice: candles.at(-1)!.close,
+      quoteAgeMs: 0,
+    }],
+    {
+      nowSeconds: last.time + 60,
+      timeoutMs: budget,
+      request: async (_messages, options) => {
+        receivedTimeout = options?.timeoutMs;
+        return { choices: [{ message: { content: validReview }, finish_reason: "STOP" }] };
+      },
+    },
+  );
+
+  assert.equal(result.decision, "signal");
+  assert.equal(receivedTimeout, budget);
+});
+
 test("stale candle history is rejected before calling the AI", async () => {
   const candles = risingCandles(40);
   const last = candles.at(-1)!;
@@ -634,8 +663,8 @@ test("an unparseable Gemini response fails after exactly one model request", asy
   assert.equal(calls, 1);
 });
 
-test("a Gemini analysis request is stopped at the ten-second budget", async () => {
-  assert.equal(SIGNAL_ANALYSIS_TIMEOUT_MS, 10_000);
+test("a Gemini analysis request is stopped at its configured budget", async () => {
+  assert.equal(SIGNAL_ANALYSIS_TIMEOUT_MS, 19_000);
   const request = async () => new Promise<{ choices: never[] }>(() => {});
   await assert.rejects(
     requestMarketAiReviewOnce(request, [], ["EURUSD_otc"], 10),
