@@ -14,3 +14,9 @@ The Telegram bot's admin bypass applies to all configured Pocket Option admin ID
 **Why:** the user explicitly asked for any person entering a configured admin ID to receive admin access, without pairing it to a specific Telegram account. This intentionally makes the admin IDs shared access codes; anyone who knows one can claim its privileges. The app also needs a partner-sourced amount to assign a per-account tier; `sum_ftd` is the available amount candidate and must not be treated as proof of a deposit.
 
 **How to apply:** enforce uniqueness on both IDs for ordinary bindings and fail closed on conflicts. Keep ordinary-user verification in chat and fail closed on partner API failures. Allow any Telegram user to claim one of the configured admin Pocket Option IDs without creating an ordinary one-to-one binding; persist that claim separately so Mini App access can resolve the selected admin ID. Show the optional launch menu after verification or an admin claim. Keep the positive deposit-count check independent from the `sum_ftd` tier calculation, and confirm field semantics and currency with the partner before treating the tier amount as authoritative.
+
+Pocket Partners documents user-info authentication as `MD5(user_id:partner_id:api_token)`, placed as the final path segment in `https://pocketpartners.com/api/user-info/{user_id}/{partner_id}/{hash}`. The raw token must not be sent as a Bearer header.
+
+**Why:** The documented URL and signature differ from the old request shape, which production logs showed was rejected with HTTP 403.
+
+**How to apply:** Build the digest server-side from the Pocket Option ID, configured partner ID, and secret token. Never log or expose the token or digest.

@@ -1,4 +1,5 @@
 import { getSql } from "./db";
+import { buildPocketPartnerUserInfoUrl } from "./pocket-partner-auth.ts";
 import { assertSameSiteRequest } from "./auth/isolation.server";
 import { validateTelegramInitData as validateSignedInitData } from "./telegram-init-data.server";
 import { parsePocketPartnerStatus } from "./pocket-partner-status";
@@ -11,7 +12,6 @@ import type { TelegramLocale } from "./telegram-bot";
 import { externalApisDisabled } from "./external-api-control.server.ts";
 
 const PARTNER_ID = "857649";
-const PARTNER_API_URL = "https://pocketpartners.me/api/v1/user-info";
 const MAX_ATTEMPTS_PER_WINDOW = 5;
 const PARTNER_REQUEST_TIMEOUT_MS = 8_000;
 
@@ -120,11 +120,10 @@ async function readPartnerStatus(pocketOptionId: string) {
     let response: Response;
     try {
       response = await fetch(
-        `${PARTNER_API_URL}/${encodeURIComponent(pocketOptionId)}/${PARTNER_ID}`,
+        buildPocketPartnerUserInfoUrl(pocketOptionId, PARTNER_ID, apiKey),
         {
           method: "GET",
           headers: {
-            Authorization: `Bearer ${apiKey}`,
             Accept: "application/json",
           },
           signal: controller.signal,
