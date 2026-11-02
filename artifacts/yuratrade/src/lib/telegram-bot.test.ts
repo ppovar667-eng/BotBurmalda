@@ -134,7 +134,7 @@ test("verification replies report the same tier limits as the website", () => {
     status: "verified",
     pocketId: "123456789",
     depositAmount: 20,
-  }, "ru").text, /депозит от \$50/);
+  }, "ru").text, /баланс от \$50/);
 });
 
 test("configured admin IDs bypass verification when entered in Telegram", () => {

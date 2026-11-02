@@ -1,9 +1,9 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { GraduationCap, History, LayoutDashboard, UserRound } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { BrandName } from "@/components/brand";
 import { levelForPocketAccount } from "@/lib/levels";
-import { loadFeed, readClose } from "@/lib/pocket-live";
+import { readClose } from "@/lib/pocket-live";
 import { startVisiblePolling } from "@/lib/visible-polling";
 import { isAdminId, usePocket } from "@/lib/pocket";
 import { useLanguage } from "@/lib/language";
@@ -31,10 +31,11 @@ const links = [
 export function Shell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (state) => state.location.pathname });
   const navigate = useNavigate();
-  const { id, tierGrantId } = usePocket();
+  const { id, depositAmount, tierGrantId } = usePocket();
   const { language, setLanguage, t } = useLanguage();
   const admin = isAdminId(id);
-  const [levelName, setLevelName] = useState("");
+  const level = levelForPocketAccount(id, depositAmount, tierGrantId);
+  const levelName = level ? `${level.name} · $${level.deposit}` : "";
   const pathRef = useRef(path);
 
   useEffect(() => {
@@ -52,25 +53,6 @@ export function Shell({ children }: { children: ReactNode }) {
       void navigate({ to: "/" });
     }
   }, [navigate, path]);
-
-  useEffect(() => {
-    let stop = false;
-    const pull = () => {
-      void loadFeed()
-        .then((feed) => {
-          if (stop || feed.balance === null) return;
-          if (admin) return;
-          const level = levelForPocketAccount(id, feed.balance, tierGrantId);
-          setLevelName(level ? `${level.name} · $${level.deposit}` : "");
-        })
-        .catch(() => {});
-    };
-    const stopPolling = startVisiblePolling(pull, 8000);
-    return () => {
-      stop = true;
-      stopPolling();
-    };
-  }, [admin, id, tierGrantId]);
 
   useEffect(() => {
     let stopped = false;

@@ -156,7 +156,7 @@ async function readPartnerStatus(pocketOptionId: string) {
     try {
       const partnerStatus = parsePocketPartnerStatus(payload, pocketOptionId);
       if (partnerStatus.hasDeposit && partnerStatus.depositAmount === null) {
-        console.error("[pocket-partner-api] deposit_amount_missing");
+        console.error("[pocket-partner-api] balance_missing");
       }
       return partnerStatus;
     } catch {

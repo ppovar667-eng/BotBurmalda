@@ -1,12 +1,15 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   getPocketGateState,
   verifyPocketAccount,
+  type PocketGateState,
   type PocketGateVerification,
 } from "./pocket-gate";
 import { isValidPocketOptionId } from "./pocket-admin.ts";
 import type { TierId } from "./levels.ts";
 import { getTelegramInitData, initializeTelegramWebApp } from "./telegram-webapp";
+import { startVisiblePolling } from "./visible-polling";
+import { createPocketSessionRefresh } from "./pocket-session-refresh";
 
 export { ADMIN_IDS, isAdminId } from "./pocket-admin";
 const GATE_REQUEST_TIMEOUT_MS = 12_000;
@@ -36,6 +39,9 @@ type PocketState = {
   tierGrantId: TierId | null;
   accept: (id: string, depositAmount: number, tierGrantId?: TierId | null) => void;
   verifyAccount: (id: string) => Promise<PocketGateVerification>;
+  refreshAccount: () => Promise<PocketGateState>;
+  refreshing: boolean;
+  refreshFailed: boolean;
 };
 
 const PocketContext = createContext<PocketState | null>(null);
@@ -45,9 +51,19 @@ export function PocketProvider({ children }: { children: ReactNode }) {
   const [id, setId] = useState<string | null>(null);
   const [depositAmount, setDepositAmount] = useState<number | null>(null);
   const [tierGrantId, setTierGrantId] = useState<TierId | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const syncRef = useRef<ReturnType<typeof createPocketSessionRefresh> | null>(null);
+  const verificationPending = useRef(false);
+
+  const refreshAccount = useCallback((): Promise<PocketGateState> => {
+    if (verificationPending.current || !syncRef.current) {
+      return Promise.resolve({ status: "check_unavailable" });
+    }
+    return syncRef.current.refresh();
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
     try {
       localStorage.removeItem("pocket_option_id");
     } catch {
@@ -58,37 +74,53 @@ export function PocketProvider({ children }: { children: ReactNode }) {
 
     if (!inTelegram || !initData) {
       setReady(true);
-      return () => {
-        cancelled = true;
-      };
+      return;
     }
 
     const loadingTimeout = window.setTimeout(() => {
-      if (!cancelled) setReady(true);
-    }, 1_500);
-    try {
-      getPocketGateState({ data: { initData } })
-        .then((state) => {
-          if (!cancelled && state.status === "verified" && isPocketId(state.pocketId)) {
-            setId(state.pocketId);
-            setDepositAmount(state.depositAmount);
-            setTierGrantId(state.tierGrantId ?? null);
-          }
-        })
-        .catch(() => {
-          if (!cancelled) setId(null);
-        })
-        .finally(() => {
-          window.clearTimeout(loadingTimeout);
-          if (!cancelled) setReady(true);
-        });
-    } catch {
-      window.clearTimeout(loadingTimeout);
       setReady(true);
-    }
+    }, 1_500);
+    const sync = createPocketSessionRefresh(
+      () => settleWithin<PocketGateState>(
+        getPocketGateState({ data: { initData: getTelegramInitData() || initData } }),
+        { status: "check_unavailable" },
+        GATE_REQUEST_TIMEOUT_MS,
+      ),
+      (state) => {
+        window.clearTimeout(loadingTimeout);
+        setReady(true);
+        setRefreshFailed(state.status === "check_unavailable");
+        if (state.status === "check_unavailable") return;
+        if (state.status === "verified" && isPocketId(state.pocketId)) {
+          setId(state.pocketId);
+          setDepositAmount(state.depositAmount);
+          setTierGrantId(state.tierGrantId ?? null);
+        } else {
+          setId(null);
+          setDepositAmount(null);
+          setTierGrantId(null);
+        }
+      },
+      (busy) => {
+        setRefreshing(busy);
+        if (busy) setRefreshFailed(false);
+      },
+    );
+    syncRef.current = sync;
+    const refresh = () => {
+      if (!verificationPending.current) void sync.refresh();
+    };
+    const onFocus = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    const stopPolling = startVisiblePolling(refresh, 60_000);
+    window.addEventListener("focus", onFocus);
 
     return () => {
-      cancelled = true;
+      sync.dispose();
+      if (syncRef.current === sync) syncRef.current = null;
+      stopPolling();
+      window.removeEventListener("focus", onFocus);
       window.clearTimeout(loadingTimeout);
     };
   }, []);
@@ -96,9 +128,11 @@ export function PocketProvider({ children }: { children: ReactNode }) {
   const accept = (next: string, nextDepositAmount: number, nextTierGrantId?: TierId | null) => {
     const trimmed = next.trim();
     if (!isPocketId(trimmed)) return;
+    syncRef.current?.invalidate();
     setId(trimmed);
     setDepositAmount(nextDepositAmount);
     setTierGrantId(nextTierGrantId ?? null);
+    setRefreshFailed(false);
   };
 
   const verifyAccount = async (next: string): Promise<PocketGateVerification> => {
@@ -108,6 +142,9 @@ export function PocketProvider({ children }: { children: ReactNode }) {
     if (!initData) {
       return { status: "telegram_required" };
     }
+    if (verificationPending.current) return { status: "check_unavailable" };
+    verificationPending.current = true;
+    syncRef.current?.invalidate();
     try {
       const result = await settleWithin(
         verifyPocketAccount({ data: { pocketId: trimmed, initData } }),
@@ -115,18 +152,18 @@ export function PocketProvider({ children }: { children: ReactNode }) {
         GATE_REQUEST_TIMEOUT_MS,
       );
       if (result.status === "verified") {
-        setId(result.pocketId);
-        setDepositAmount(result.depositAmount);
-        setTierGrantId(result.tierGrantId ?? null);
+        accept(result.pocketId, result.depositAmount, result.tierGrantId);
       }
       return result;
     } catch {
       return { status: "check_unavailable" };
+    } finally {
+      verificationPending.current = false;
     }
   };
 
   return (
-    <PocketContext.Provider value={{ ready, id, depositAmount, tierGrantId, accept, verifyAccount }}>
+    <PocketContext.Provider value={{ ready, id, depositAmount, tierGrantId, accept, verifyAccount, refreshAccount, refreshing, refreshFailed }}>
       {children}
     </PocketContext.Provider>
   );

@@ -38,7 +38,7 @@ type PendingPair = PairChoice & {
 
 export function SignalDesk() {
   const navigate = useNavigate();
-  const { id, depositAmount, tierGrantId } = usePocket();
+  const { id, depositAmount, tierGrantId, refreshAccount, refreshing, refreshFailed } = usePocket();
   const { language, t } = useLanguage();
   const admin = isAdminId(id);
   const [ready, setReady] = useState(false);
@@ -126,10 +126,8 @@ export function SignalDesk() {
   const left = cap === null ? null : Math.max(0, cap - used);
   const blocked = admin
     ? ""
-      : depositAmount === null
-      ? t("signal.block.deposit")
       : !level
-        ? t("signal.block.minimum")
+        ? depositAmount === null ? t("signal.block.deposit") : t("signal.block.minimum")
         : left === 0
           ? t("signal.block.limit")
           : "";
@@ -302,6 +300,22 @@ export function SignalDesk() {
         <p className={`mt-2 text-center text-xs ${blocked ? "text-loss" : "text-dim"}`}>
           {blocked || (admin || cap === null ? t("signal.noLimit") : t("signal.today", { used, cap }))}
         </p>
+        {!admin && !level ? (
+          <div className="mt-3 text-center">
+            <button
+              type="button"
+              disabled={refreshing}
+              onClick={() => void refreshAccount()}
+              className="min-h-11 rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold text-blue-soft disabled:opacity-60"
+              data-testid="refresh-account-balance"
+            >
+              {refreshing ? t("gate.checking") : t("signal.refreshBalance")}
+            </button>
+            {refreshFailed ? (
+              <p role="status" className="mt-2 text-xs text-loss">{t("gate.result.unavailable")}</p>
+            ) : null}
+          </div>
+        ) : null}
         {searchError ? (
           <section className="mt-4 rounded-2xl border border-loss/30 bg-loss/8 p-4 text-left" role="alert" aria-live="assertive">
             <p className="text-sm font-semibold text-loss">{t("signal.searchFailed")}</p>

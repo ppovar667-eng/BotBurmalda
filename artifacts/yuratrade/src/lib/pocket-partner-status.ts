@@ -1,6 +1,7 @@
 export type PocketPartnerStatus = {
   registered: boolean;
   hasDeposit: boolean;
+  /** Legacy wire name: current partner-reported balance used for signal access. */
   depositAmount: number | null;
 };
 
@@ -39,8 +40,8 @@ export function parsePocketPartnerStatus(
   return {
     registered: String(user.uid) === pocketOptionId,
     hasDeposit: positiveNumber(user.count_deposits),
-    // sum_ftd is used only to choose a level; count_deposits remains the
-    // separate requirement for granting access.
-    depositAmount: nonNegativeAmount(user.sum_ftd),
+    // sum_ftd is only the first deposit, not the funds after later top-ups.
+    // Deposit confirmation remains independent from the current balance.
+    depositAmount: nonNegativeAmount(user.balance),
   };
 }
