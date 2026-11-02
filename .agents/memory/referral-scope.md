@@ -20,3 +20,9 @@ Pocket Partners documents user-info authentication as `MD5(user_id:partner_id:ap
 **Why:** The documented URL and signature differ from the old request shape, which production logs showed was rejected with HTTP 403.
 
 **How to apply:** Build the digest server-side from the Pocket Option ID, configured partner ID, and secret token. Never log or expose the token or digest.
+
+Do not declare the partner integration fixed until a live request succeeds for a known ordinary referred account. A generic `403 access denied` does not establish whether the token, permissions, or access to the requested client caused the refusal.
+
+**Why:** Correcting the documented request shape and replacing the token still produced the same generic refusal; unit tests and HTTP reachability could not establish account-verification success.
+
+**How to apply:** Use a known-working ordinary client as a positive control when available. Keep authentication failures distinct from “not registered,” and request a sanitized working example or provider clarification rather than repeatedly rotating credentials or guessing request formats.
