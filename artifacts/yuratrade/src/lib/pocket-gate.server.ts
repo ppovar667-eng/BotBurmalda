@@ -104,32 +104,65 @@ async function incrementAttemptCount(telegramUserId: string): Promise<number> {
 }
 
 async function readPartnerStatus(pocketOptionId: string) {
-  if (externalApisDisabled()) throw new Error("External APIs are disabled.");
+  if (externalApisDisabled()) {
+    console.error("[pocket-partner-api] disabled");
+    throw new Error("External APIs are disabled.");
+  }
   const apiKey = process.env.POCKET_OPTION_PARTNER_API_KEY?.trim();
-  if (!apiKey) throw new Error("Partner API configuration is missing.");
+  if (!apiKey) {
+    console.error("[pocket-partner-api] missing_configuration");
+    throw new Error("Partner API configuration is missing.");
+  }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), PARTNER_REQUEST_TIMEOUT_MS);
   try {
-    const response = await fetch(
-      `${PARTNER_API_URL}/${encodeURIComponent(pocketOptionId)}/${PARTNER_ID}`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          Accept: "application/json",
+    let response: Response;
+    try {
+      response = await fetch(
+        `${PARTNER_API_URL}/${encodeURIComponent(pocketOptionId)}/${PARTNER_ID}`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            Accept: "application/json",
+          },
+          signal: controller.signal,
         },
-        signal: controller.signal,
-      },
-    );
+      );
+    } catch (error) {
+      console.error("[pocket-partner-api] request_failed", {
+        reason: controller.signal.aborted ? "timeout" : "network",
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      });
+      throw error;
+    }
 
     if (response.status === 404) {
       return { registered: false, hasDeposit: false, depositAmount: null };
     }
-    if (!response.ok) throw new Error("Partner API request failed.");
+    if (!response.ok) {
+      console.error("[pocket-partner-api] http_error", { status: response.status });
+      throw new Error("Partner API request failed.");
+    }
 
-    const payload = await response.json() as unknown;
-    return parsePocketPartnerStatus(payload, pocketOptionId);
+    let payload: unknown;
+    try {
+      payload = await response.json() as unknown;
+    } catch {
+      console.error("[pocket-partner-api] invalid_json");
+      throw new Error("Partner API returned invalid JSON.");
+    }
+    try {
+      const partnerStatus = parsePocketPartnerStatus(payload, pocketOptionId);
+      if (partnerStatus.hasDeposit && partnerStatus.depositAmount === null) {
+        console.error("[pocket-partner-api] deposit_amount_missing");
+      }
+      return partnerStatus;
+    } catch {
+      console.error("[pocket-partner-api] invalid_account_status");
+      throw new Error("Partner API response is missing required account status.");
+    }
   } finally {
     clearTimeout(timeout);
   }
@@ -141,10 +174,12 @@ async function verifyPocketAccountForTelegramIdentity(
 ): Promise<PocketGateVerification> {
   if (!isValidPocketOptionId(pocketOptionId)) return { status: "invalid_id" };
 
+  let stage = "database";
   try {
     const adminBypass = telegramAdminBypassForPocketId(pocketOptionId);
     const sql = await getSql();
     if (adminBypass) {
+      stage = "admin_access_write";
       await sql.query(
         `INSERT INTO telegram_admin_access (telegram_user_id, pocket_option_id)
          VALUES ($1, $2)
@@ -156,6 +191,7 @@ async function verifyPocketAccountForTelegramIdentity(
       return adminBypass;
     }
 
+    stage = "binding_lookup";
     const existing = await sql.query<{
       telegram_user_id: string;
       pocket_option_id: string;
@@ -173,20 +209,24 @@ async function verifyPocketAccountForTelegramIdentity(
       ) {
         return { status: "already_linked" };
       }
+      stage = "partner_api";
       const partnerStatus = await readPartnerStatus(pocketOptionId);
       const gate = evaluatePocketGateStatus(partnerStatus, pocketOptionId, telegramUserId);
       if (gate.status !== "verified") return gate;
       return verifiedResult(pocketOptionId, gate.depositAmount);
     }
 
+    stage = "attempt_count";
     if (await incrementAttemptCount(telegramUserId) > MAX_ATTEMPTS_PER_WINDOW) {
       return { status: "rate_limited" };
     }
 
+    stage = "partner_api";
     const partnerStatus = await readPartnerStatus(pocketOptionId);
     const gate = evaluatePocketGateStatus(partnerStatus, pocketOptionId, telegramUserId);
     if (gate.status !== "verified") return gate;
 
+    stage = "binding_write";
     const inserted = await sql.query<{ telegram_user_id: string }>(
       `INSERT INTO telegram_pocket_bindings (telegram_user_id, pocket_option_id)
        VALUES ($1, $2)
@@ -213,6 +253,7 @@ async function verifyPocketAccountForTelegramIdentity(
       ? await verifiedResult(pocketOptionId, gate.depositAmount)
       : { status: "already_linked" };
   } catch {
+    console.error("[pocket-gate-verification-failed]", { stage });
     return { status: "check_unavailable" };
   }
 }
