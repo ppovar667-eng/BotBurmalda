@@ -1,20 +1,22 @@
-import { createHash } from "node:crypto";
+const POCKET_PARTNER_API_BASE_URL = "https://pocketpartners.me/api/v1/user-info";
 
-const POCKET_PARTNER_API_BASE_URL = "https://pocketpartners.com/api/user-info";
-
-export function buildPocketPartnerUserInfoUrl(
+export function buildPocketPartnerUserInfoRequest(
   userId: string,
   partnerId: string,
   apiToken: string,
-): string {
-  const hash = createHash("md5")
-    .update(`${userId}:${partnerId}:${apiToken}`, "utf8")
-    .digest("hex");
+): { url: string; headers: Record<string, string> } {
+  const token = apiToken.trim();
+  if (!token) throw new Error("Partner API configuration is missing.");
 
-  return [
-    POCKET_PARTNER_API_BASE_URL,
-    encodeURIComponent(userId),
-    encodeURIComponent(partnerId),
-    hash,
-  ].join("/");
+  return {
+    url: [
+      POCKET_PARTNER_API_BASE_URL,
+      encodeURIComponent(userId),
+      encodeURIComponent(partnerId),
+    ].join("/"),
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  };
 }

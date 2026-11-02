@@ -1,5 +1,5 @@
 import { getSql } from "./db";
-import { buildPocketPartnerUserInfoUrl } from "./pocket-partner-auth.ts";
+import { buildPocketPartnerUserInfoRequest } from "./pocket-partner-auth.ts";
 import { assertSameSiteRequest } from "./auth/isolation.server";
 import { validateTelegramInitData as validateSignedInitData } from "./telegram-init-data.server";
 import { parsePocketPartnerStatus } from "./pocket-partner-status";
@@ -119,13 +119,14 @@ async function readPartnerStatus(pocketOptionId: string) {
   try {
     let response: Response;
     try {
+      const request = buildPocketPartnerUserInfoRequest(
+        pocketOptionId, PARTNER_ID, apiKey,
+      );
       response = await fetch(
-        buildPocketPartnerUserInfoUrl(pocketOptionId, PARTNER_ID, apiKey),
+        request.url,
         {
           method: "GET",
-          headers: {
-            Accept: "application/json",
-          },
+          headers: request.headers,
           signal: controller.signal,
         },
       );

@@ -15,11 +15,11 @@ The Telegram bot's admin bypass applies to all configured Pocket Option admin ID
 
 **How to apply:** enforce uniqueness on both IDs for ordinary bindings and fail closed on conflicts. Keep ordinary-user verification in chat and fail closed on partner API failures. Allow any Telegram user to claim one of the configured admin Pocket Option IDs without creating an ordinary one-to-one binding; persist that claim separately so Mini App access can resolve the selected admin ID. Show the optional launch menu after verification or an admin claim. Keep the positive deposit-count check independent from the `sum_ftd` tier calculation, and confirm field semantics and currency with the partner before treating the tier amount as authoritative.
 
-Pocket Partners documents user-info authentication as `MD5(user_id:partner_id:api_token)`, placed as the final path segment in `https://pocketpartners.com/api/user-info/{user_id}/{partner_id}/{hash}`. The raw token must not be sent as a Bearer header.
+Use the Pocket Partners v1 client API at `https://pocketpartners.me/api/v1/user-info/{user_id}/{partner_id}` with `Authorization: Bearer <token>` for this project's configured client API credential. Do not switch it to the separate `.com/api/user-info` MD5-signature scheme based on screenshots of that other API.
 
-**Why:** The documented URL and signature differ from the old request shape, which production logs showed was rejected with HTTP 403.
+**Why:** A live request with the updated client credential returned HTTP 200 and parsed registration/deposit data through v1 Bearer auth, while the same credential received HTTP 403 through the MD5 endpoint. Correct credentials and API family must be tested together.
 
-**How to apply:** Build the digest server-side from the Pocket Option ID, configured partner ID, and secret token. Never log or expose the token or digest.
+**How to apply:** Keep the token server-side and out of URLs and logs. Trim only outer whitespace; do not strip internal token characters or infer a key is invalid merely from internal whitespace. The successful live v1 request preserved those characters. Do not introduce speculative fallback authentication schemes.
 
 Do not declare the partner integration fixed until a live request succeeds for a known ordinary referred account. A generic `403 access denied` does not establish whether the token, permissions, or access to the requested client caused the refusal.
 
