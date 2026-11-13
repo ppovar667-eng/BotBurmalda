@@ -495,9 +495,9 @@ const copy = {
   ],
   "profile.adminInfo": ["Админский ID. Лимита сигналов нет, депозит для входа не нужен.", "ID адміністратора. Ліміту сигналів немає, депозит для доступу не потрібен.", "Admin ID. No signal limit or minimum deposit is required."],
   "profile.userInfo": [
-    "Для сигналов нужен подтверждённый депозит и текущий баланс от $50. Уровень рассчитывается по балансу Pocket Option, а не первому пополнению. Базовый тариф остаётся указан от $60 — 10 сигналов в день.",
-    "Для сигналів потрібні підтверджений депозит і поточний баланс від $50. Рівень розраховується за балансом Pocket Option, а не першим поповненням. Базовий тариф залишається вказаним від $60 — 10 сигналів на день.",
-    "Signals require a confirmed deposit and a current balance of at least $50. Your level uses the Pocket Option balance, not your first top-up. Basic remains listed from $60 with 10 signals/day.",
+    "Для сигналов нужен подтверждённый депозит и текущий баланс от $50. Уровень рассчитывается по балансу Pocket Option, а не первому пополнению. Базовый тариф — 5 000 ₽ и 10 сигналов в день.",
+    "Для сигналів потрібні підтверджений депозит і поточний баланс від $50. Рівень розраховується за балансом Pocket Option, а не першим поповненням. Базовий тариф — 5 000 ₽ і 10 сигналів на день.",
+    "Signals require a confirmed deposit and a current balance of at least $50. Your level uses the Pocket Option balance, not your first top-up. Basic costs 5,000 ₽ and includes 10 signals/day.",
   ],
   "profile.currentLimit": [
     "Ваш персональный дневной лимит: {limit}.",

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { levelForPocketAccount, levels } from "@/lib/levels";
+import { formatRublePrice, levelForPocketAccount, levels } from "@/lib/levels";
 import { isAdminId, usePocket } from "@/lib/pocket";
 import { useLanguage } from "@/lib/language";
 import { getTelegramInitData } from "@/lib/telegram-webapp";
@@ -100,7 +100,7 @@ function ProfilePage() {
               <p className="text-xs font-semibold tracking-[0.14em] text-blue-soft uppercase">{level.tag}</p>
               <h2 className="mt-1 text-2xl font-bold text-fg">{level.name}</h2>
             </div>
-            <p className="font-mono text-xl font-bold text-fg">${level.deposit}</p>
+            <p className="font-mono text-xl font-bold text-fg">{formatRublePrice(level.priceRub)}</p>
           </div>
           <p className="mt-3 text-sm text-muted">{level.lead}</p>
           <ul className="mt-3 space-y-2">
@@ -140,7 +140,7 @@ function ProfilePage() {
                 value={tierId}
                 onChange={(event) => setTierId(event.target.value as typeof tierId)}
               >
-                {levels.map((item) => <option key={item.id} value={item.id}>{item.name} · ${item.deposit}</option>)}
+                {levels.map((item) => <option key={item.id} value={item.id}>{item.name} · {formatRublePrice(item.priceRub)}</option>)}
               </select>
             </label>
             <button className="w-full rounded-xl bg-blue px-4 py-3 font-semibold text-white disabled:opacity-50" disabled={busy}>
@@ -155,7 +155,7 @@ function ProfilePage() {
                 <div key={grant.pocketOptionId} className="flex items-center justify-between gap-3 rounded-xl bg-white/5 px-3 py-2.5">
                   <div>
                     <p className="font-mono text-sm text-fg">{grant.pocketOptionId}</p>
-                    <p className="text-xs text-muted">{grantLevel?.name} · ${grantLevel?.deposit}</p>
+                    <p className="text-xs text-muted">{grantLevel?.name} · {grantLevel ? formatRublePrice(grantLevel.priceRub) : ""}</p>
                   </div>
                   <button type="button" className="rounded-lg bg-white/5 px-3 py-2 text-sm text-muted disabled:opacity-50" disabled={busy} onClick={() => void removeTariff(grant.pocketOptionId)}>
                     {t("profile.tariffs.revoke")}

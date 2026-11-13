@@ -2,7 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { GraduationCap, History, LayoutDashboard, UserRound } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { BrandName } from "@/components/brand";
-import { levelForPocketAccount } from "@/lib/levels";
+import { formatRublePrice, levelForPocketAccount } from "@/lib/levels";
 import { readClose } from "@/lib/pocket-live";
 import { startVisiblePolling } from "@/lib/visible-polling";
 import { isAdminId, usePocket } from "@/lib/pocket";
@@ -35,7 +35,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const { language, setLanguage, t } = useLanguage();
   const admin = isAdminId(id);
   const level = levelForPocketAccount(id, depositAmount, tierGrantId);
-  const levelName = level ? `${level.name} · $${level.deposit}` : "";
+  const levelName = level ? `${level.name} · ${formatRublePrice(level.priceRub)}` : "";
   const pathRef = useRef(path);
 
   useEffect(() => {

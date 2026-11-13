@@ -13,8 +13,11 @@ import {
 } from "./signal-config.ts";
 import { settleSignalRequest, waitForSignalRequest } from "./signal-request.ts";
 import {
+  formatRublePrice,
+  levels,
   levelForBalance,
   levelForPocketAccount,
+  MIN_SIGNAL_ACCESS_BALANCE,
   markSignalUsed,
   signalsUsedToday,
 } from "./levels.ts";
@@ -35,6 +38,19 @@ test("daily tier limits are doubled while the Deep tier stays unlimited", () => 
   assert.equal(levelForBalance(400)?.deposit, 500);
   assert.equal(levelForBalance(200)?.daily, 40);
   assert.equal(levelForBalance(500)?.daily, null);
+});
+
+test("ruble tier prices are displayed separately from USD balance thresholds", () => {
+  assert.deepEqual(levels.map((level) => level.priceRub), [5_000, 20_000, 50_000]);
+  assert.deepEqual(levels.map((level) => level.deposit), [60, 200, 500]);
+  assert.equal(formatRublePrice(levels[0].priceRub), "5 000 ₽");
+  assert.equal(formatRublePrice(levels[1].priceRub), "20 000 ₽");
+  assert.equal(formatRublePrice(levels[2].priceRub), "50 000 ₽");
+  assert.equal(MIN_SIGNAL_ACCESS_BALANCE, 50);
+  assert.equal(levelForBalance(50)?.id, "iskra");
+  assert.equal(levelForBalance(149.99)?.id, "iskra");
+  assert.equal(levelForBalance(150)?.id, "vector");
+  assert.equal(levelForBalance(400)?.id, "apex");
 });
 
 test("a designated Pocket Option account gets unlimited tier without admin access", () => {

@@ -3,6 +3,7 @@ export const levels = [
     id: "iskra",
     name: "Базовый",
     deposit: 60,
+    priceRub: 5_000,
     minimumBalance: 50,
     tag: "Базовый",
     lead: "Один срок, направление и короткая карточка. Хватает, чтобы войти по свечам и не перепутать пару.",
@@ -32,6 +33,7 @@ export const levels = [
     id: "vector",
     name: "Профессиональный",
     deposit: 200,
+    priceRub: 20_000,
     minimumBalance: 150,
     tag: "Профессиональный",
     lead: "Младший срок сверяется со старшим. Слабый и спорный вход отсекается до карточки.",
@@ -63,6 +65,7 @@ export const levels = [
     id: "apex",
     name: "Глубокий",
     deposit: 500,
+    priceRub: 50_000,
     minimumBalance: 400,
     tag: "Глубокий",
     lead: "Полный разбор окна, запас до границы и жёсткий пропуск слабого сценария. До трёх перекрытий на всех уровнях.",
@@ -102,6 +105,12 @@ const USED_KEY = "vprime_signals_used";
 export const MIN_SIGNAL_ACCESS_BALANCE = 50;
 
 export type TierId = (typeof levels)[number]["id"];
+
+export function formatRublePrice(amount: number) {
+  return `${new Intl.NumberFormat("ru-RU", {
+    maximumFractionDigits: 0,
+  }).format(amount)} ₽`;
+}
 
 function usedKey(pocketId: string | null) {
   return `${USED_KEY}:${pocketId || "unverified"}`;
