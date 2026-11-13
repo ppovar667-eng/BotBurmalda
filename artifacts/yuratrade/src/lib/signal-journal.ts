@@ -131,16 +131,20 @@ function normalizeEntry(value: unknown): SignalJournalEntry | null {
     : legacyAnalysisSeconds;
   const step = Math.max(0, Math.min(3, Number(entry.step)));
   const closePrice = Number(entry.closePrice);
-  const outcome =
-    entry.outcome === "draw" &&
+  const storedOutcome = entry.outcome as JournalOutcome;
+  const hasSettledPrice =
     Number.isFinite(closePrice) &&
-    signalPriceMove(Number(entry.openPrice), closePrice) !== 0
-      ? classifySignalAttempt(
-          entry.direction,
-          signalPriceMove(Number(entry.openPrice), closePrice),
-          step,
-        )
-      : (entry.outcome as JournalOutcome);
+    (storedOutcome === "win" ||
+      storedOutcome === "loss" ||
+      storedOutcome === "draw" ||
+      storedOutcome === "overlay");
+  const outcome = hasSettledPrice
+    ? classifySignalAttempt(
+        entry.direction,
+        signalPriceMove(Number(entry.openPrice), closePrice),
+        step,
+      )
+    : storedOutcome;
 
   return {
     id: entry.id,
@@ -253,19 +257,49 @@ function emptyStoredTotals(): SignalJournalTotalsByGroup {
   return { fx: { ...empty }, crypto: { ...empty }, stock: { ...empty }, commodity: { ...empty } };
 }
 
-function isCountedOutcome(outcome: JournalOutcome | undefined): outcome is "win" | "loss" | "draw" {
-  return outcome === "win" || outcome === "loss" || outcome === "draw";
+function isCountedOutcome(
+  outcome: JournalOutcome | undefined,
+): outcome is "win" | "loss" | "draw" | "overlay" {
+  return outcome === "win" || outcome === "loss" || outcome === "draw" || outcome === "overlay";
+}
+
+function isLossOutcome(outcome: JournalOutcome | undefined) {
+  return outcome === "loss" || outcome === "overlay";
+}
+
+function addOutcomeToTotals(
+  totals: SignalJournalTotalsByGroup,
+  group: JournalGroup,
+  outcome: JournalOutcome,
+) {
+  if (!isCountedOutcome(outcome)) return;
+  const groupTotals = totals[group];
+  const wins = groupTotals.wins + Number(outcome === "win");
+  const losses = groupTotals.losses + Number(isLossOutcome(outcome));
+  const draws = groupTotals.draws + Number(outcome === "draw");
+  const decided = wins + losses;
+  totals[group] = {
+    settled: wins + losses + draws,
+    wins,
+    losses,
+    draws,
+    hitRate: decided > 0 ? (wins / decided) * 100 : null,
+  };
 }
 
 function readStoredSignalJournal(local: Storage): StoredSignalJournal | null {
   const raw = local.getItem(STORAGE_KEY);
   if (!raw) return null;
   const decoded: unknown = JSON.parse(raw);
+  const envelopeVersion =
+    typeof decoded === "object" && decoded !== null && !Array.isArray(decoded)
+      ? (decoded as { version?: unknown }).version
+      : null;
   const envelope =
     typeof decoded === "object" &&
     decoded !== null &&
     !Array.isArray(decoded) &&
-    (decoded as { version?: unknown }).version === 2
+    (envelopeVersion === 2 || envelopeVersion === 3)
       ? (decoded as { entries?: unknown; totals?: unknown })
       : null;
   const rawEntries = Array.isArray(decoded) ? decoded : envelope?.entries;
@@ -275,28 +309,33 @@ function readStoredSignalJournal(local: Storage): StoredSignalJournal | null {
     .filter((entry): entry is SignalJournalEntry => entry !== null)
     .sort((a, b) => b.startedAt - a.startedAt)
     .slice(0, MAX_ENTRIES);
-  const totals = normalizeStoredTotals(envelope?.totals) ?? totalsFromEntries(entries);
+  const cachedTotals = normalizeStoredTotals(envelope?.totals);
+  const totals = cachedTotals ?? totalsFromEntries(entries);
   const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
   for (const rawEntry of rawEntries) {
     if (!rawEntry || typeof rawEntry !== "object") continue;
     const previous = rawEntry as Partial<SignalJournalEntry>;
-    if (previous.outcome !== "draw" || typeof previous.id !== "string") continue;
+    if (typeof previous.id !== "string") continue;
     const corrected = entriesById.get(previous.id);
-    if (!corrected || corrected.outcome === "draw") continue;
-    const groupTotals = totals[corrected.group];
-    const wins = groupTotals.wins + Number(corrected.outcome === "win");
-    const losses = groupTotals.losses + Number(corrected.outcome === "loss");
-    const draws = Math.max(0, groupTotals.draws - 1);
-    const settled = Math.max(0, groupTotals.settled - 1) +
-      Number(corrected.outcome === "win" || corrected.outcome === "loss");
-    const decided = wins + losses;
-    totals[corrected.group] = {
-      settled,
-      wins,
-      losses,
-      draws,
-      hitRate: decided > 0 ? (wins / decided) * 100 : null,
-    };
+    if (!corrected || !cachedTotals) continue;
+
+    if (previous.outcome === "draw" && corrected.outcome !== "draw") {
+      const groupTotals = totals[corrected.group];
+      const wins = groupTotals.wins + Number(corrected.outcome === "win");
+      const losses = groupTotals.losses + Number(isLossOutcome(corrected.outcome));
+      const draws = Math.max(0, groupTotals.draws - 1);
+      const decided = wins + losses;
+      totals[corrected.group] = {
+        settled: wins + losses + draws,
+        wins,
+        losses,
+        draws,
+        hitRate: decided > 0 ? (wins / decided) * 100 : null,
+      };
+    } else if (envelopeVersion === 2 && previous.outcome === "overlay") {
+      // Version 2 stored overlay attempts but omitted them from its cached totals.
+      addOutcomeToTotals(totals, corrected.group, corrected.outcome);
+    }
   }
   return {
     entries,
@@ -336,23 +375,12 @@ function writeSignalJournal(entries: SignalJournalEntry[]) {
     for (const entry of nextEntries) {
       const priorOutcome = previousById.get(entry.id)?.outcome;
       if (!isCountedOutcome(priorOutcome) && isCountedOutcome(entry.outcome)) {
-        const groupTotals = nextTotals[entry.group];
-        const wins = groupTotals.wins + Number(entry.outcome === "win");
-        const losses = groupTotals.losses + Number(entry.outcome === "loss");
-        const draws = groupTotals.draws + Number(entry.outcome === "draw");
-        const decided = wins + losses;
-        nextTotals[entry.group] = {
-          settled: wins + losses + draws,
-          wins,
-          losses,
-          draws,
-          hitRate: decided > 0 ? (wins / decided) * 100 : null,
-        };
+        addOutcomeToTotals(nextTotals, entry.group, entry.outcome);
       }
     }
     local.setItem(
       STORAGE_KEY,
-      JSON.stringify({ version: 2, entries: nextEntries, totals: nextTotals }),
+      JSON.stringify({ version: 3, entries: nextEntries, totals: nextTotals }),
     );
     if (typeof window !== "undefined") window.dispatchEvent(new Event(JOURNAL_EVENT));
     return true;
@@ -423,7 +451,6 @@ export function summarizeSignals(entries: SignalJournalEntry[]): SignalSummary {
       pending += 1;
       continue;
     }
-    if (entry.outcome === "overlay") continue;
     if (entry.outcome === "unverified") {
       unverified += 1;
       continue;
@@ -437,7 +464,7 @@ export function summarizeSignals(entries: SignalJournalEntry[]): SignalSummary {
     if (entry.outcome === "win") {
       wins += 1;
       netUnits += entry.payout / 100;
-    } else {
+    } else if (isLossOutcome(entry.outcome)) {
       losses += 1;
       netUnits -= 1;
     }
