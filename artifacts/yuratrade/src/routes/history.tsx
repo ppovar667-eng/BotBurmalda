@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { StatRow } from "@/components/stats";
 import {
   readSignalBatch,
-  signalBatchWinRate,
   subscribeToSignalBatch,
   type SignalBatchRun,
 } from "@/lib/signal-batch";
@@ -88,6 +87,9 @@ function HistoryPage() {
   }, []);
 
   const summary = summarizeSignals(entries);
+  const batchSummary = batch
+    ? summarizeSignals(entries.filter((entry) => entry.batchRunId === batch.id))
+    : null;
   const markets = summarizeByMarket(entries);
   const recent = entries.slice(0, 50);
   const expiryLabel = (seconds: number) => formatExpiryForLanguage(seconds, language);
@@ -136,7 +138,7 @@ function HistoryPage() {
         <StatRow />
       </div>
 
-      {batch ? (
+      {batch && batchSummary ? (
         <section className="panel rise rise-2 p-4 sm:p-5" aria-label={t("batch.title")}>
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -147,9 +149,9 @@ function HistoryPage() {
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
             {[
-              [t("batch.wins"), batch.wins, "text-win"],
-              [t("batch.losses"), batch.losses, "text-loss"],
-              [t("batch.draws"), batch.draws, "text-blue-soft"],
+              [t("batch.wins"), batchSummary.wins, "text-win"],
+              [t("batch.losses"), batchSummary.losses, "text-loss"],
+              [t("batch.draws"), batchSummary.draws, "text-blue-soft"],
             ].map(([label, value, color]) => (
               <div key={label} className="rounded-xl bg-white/4 px-2 py-2">
                 <p className={`font-mono text-lg font-bold ${color}`}>{value}</p>
@@ -163,7 +165,7 @@ function HistoryPage() {
               <p className="mt-0.5 text-[10px] leading-relaxed text-dim">{t("batch.winRateHelp")}</p>
             </div>
             <p className="shrink-0 font-mono text-lg font-bold text-win">
-              {percent(signalBatchWinRate(batch))}
+              {percent(batchSummary.hitRate)}
             </p>
           </div>
           {batch.lastError ? <p className="mt-3 text-xs leading-relaxed text-muted">{batch.lastError}</p> : null}

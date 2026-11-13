@@ -127,7 +127,7 @@ test("journal statistics use payout-aware break-even and one-unit returns", () =
   assert.ok(summary.breakEvenRate !== null && summary.breakEvenRate > 53 && summary.breakEvenRate < 55);
 });
 
-test("intermediate losses are overlays and only the exhausted series counts as a loss", () => {
+test("every losing attempt counts as a loss while intermediate attempts still trigger overlays", () => {
   const attempts = [0, 1, 2, 3].map((step) => ({
     id: `loss-step-${step}`,
     symbol: "EURUSD_otc",
@@ -153,9 +153,11 @@ test("intermediate losses are overlays and only the exhausted series counts as a
     "overlay",
     "loss",
   ]);
-  assert.equal(summary.losses, 1);
-  assert.equal(summary.settled, 1);
-  assert.equal(summary.netUnits, -1);
+  assert.equal(summary.losses, 4);
+  assert.equal(summary.settled, 4);
+  assert.equal(summary.decided, 4);
+  assert.equal(summary.hitRate, 0);
+  assert.equal(summary.netUnits, -4);
 });
 
 test("small price changes are not rounded into a draw", () => {
@@ -271,9 +273,58 @@ test("a win after one or more overlays is counted once and draws end the series"
     { ...base, id: "draw", outcome: outcomes[3] },
   ]);
   assert.equal(summary.wins, 1);
-  assert.equal(summary.losses, 0);
+  assert.equal(summary.losses, 2);
   assert.equal(summary.draws, 1);
-  assert.equal(summary.settled, 2);
+  assert.equal(summary.settled, 4);
+  assert.equal(summary.decided, 3);
+  assert.equal(summary.hitRate, (1 / 3) * 100);
+  assert.ok(Math.abs(summary.netUnits + 1.08) < 1e-10);
+});
+
+test("cached overlay losses migrate once and duplicate recording does not increase totals", () => {
+  const previousJournal = values.get("vprime_signal_journal_v1");
+  const signal: StartedSignal = {
+    id: "cached-overlay",
+    symbol: "EURUSD_otc",
+    name: "EUR/USD OTC",
+    group: "fx",
+    direction: "call",
+    openPrice: 1.08,
+    payout: 92,
+    seconds: 60,
+    analysisSeconds: 60,
+    step: 0,
+    startedAt: 1_750_000_000_000,
+    strategyVersion: "test",
+    note: "",
+    bars: [],
+  };
+  const empty = { settled: 0, wins: 0, losses: 0, draws: 0, hitRate: null };
+  values.set("vprime_signal_journal_v1", JSON.stringify({
+    version: 2,
+    entries: [{ ...signal, closePrice: 1.079, outcome: "overlay" }],
+    totals: { fx: empty, crypto: empty, stock: empty, commodity: empty },
+  }));
+  const migrated = { settled: 1, wins: 0, losses: 1, draws: 0, hitRate: 0 };
+  assert.deepEqual(readSignalJournalTotals(), migrated);
+  assert.deepEqual(readSignalJournalTotals(), migrated);
+  assert.equal(recordSignalOutcome(signal.id, 1.079, "overlay"), true);
+  assert.deepEqual(readSignalJournalTotals(), migrated);
+
+  const next = { ...signal, id: "new-overlay", step: 1, startedAt: signal.startedAt + 1 };
+  assert.equal(recordSignalStarted(next), true);
+  assert.equal(JSON.parse(values.get("vprime_signal_journal_v1")!).version, 3);
+  assert.deepEqual(readSignalJournalTotals(), migrated);
+  assert.equal(recordSignalOutcome(next.id, 1.079, "overlay"), true);
+  assert.equal(recordSignalOutcome(next.id, 1.079, "overlay"), true);
+  assert.deepEqual(readSignalJournalTotals(), { ...migrated, settled: 2, losses: 2 });
+
+  const draw = { ...signal, id: "equal-price", startedAt: signal.startedAt + 2 };
+  assert.equal(recordSignalStarted(draw), true);
+  assert.equal(recordSignalOutcome(draw.id, draw.openPrice, "draw"), true);
+  assert.deepEqual(readSignalJournalTotals(), { ...migrated, settled: 3, losses: 2, draws: 1 });
+  if (previousJournal === undefined) values.delete("vprime_signal_journal_v1");
+  else values.set("vprime_signal_journal_v1", previousJournal);
 });
 
 test("recently used FX pairs are excluded while pending and cooldown outcomes are recent", () => {

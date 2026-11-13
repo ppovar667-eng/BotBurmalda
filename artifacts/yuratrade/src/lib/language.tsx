@@ -277,9 +277,9 @@ const copy = {
   "batch.draws": ["Ничьи", "Нічиї", "Draws"],
   "batch.winRate": ["Проходимость", "Прохідність", "Win rate"],
   "batch.winRateHelp": [
-    "По победам и поражениям; ничьи не учитываются",
-    "За перемогами та поразками; нічиї не враховуються",
-    "Based on wins and losses; draws are excluded",
+    "Учитывается каждая попытка, включая проигрыши перед перекрытием; ничьи исключены",
+    "Враховується кожна спроба, включно з поразками перед перекриттям; нічиї виключені",
+    "Every attempt counts, including losses before recovery; draws are excluded",
   ],
   "batch.retry": ["Следующая попытка через {seconds} с", "Наступна спроба через {seconds} с", "Next attempt in {seconds}s"],
   "batch.error": ["Пауза: {reason}", "Пауза: {reason}", "Paused: {reason}"],

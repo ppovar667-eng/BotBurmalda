@@ -131,20 +131,16 @@ function normalizeEntry(value: unknown): SignalJournalEntry | null {
     : legacyAnalysisSeconds;
   const step = Math.max(0, Math.min(3, Number(entry.step)));
   const closePrice = Number(entry.closePrice);
-  const storedOutcome = entry.outcome as JournalOutcome;
-  const hasSettledPrice =
+  const outcome =
+    entry.outcome === "draw" &&
     Number.isFinite(closePrice) &&
-    (storedOutcome === "win" ||
-      storedOutcome === "loss" ||
-      storedOutcome === "draw" ||
-      storedOutcome === "overlay");
-  const outcome = hasSettledPrice
-    ? classifySignalAttempt(
-        entry.direction,
-        signalPriceMove(Number(entry.openPrice), closePrice),
-        step,
-      )
-    : storedOutcome;
+    signalPriceMove(Number(entry.openPrice), closePrice) !== 0
+      ? classifySignalAttempt(
+          entry.direction,
+          signalPriceMove(Number(entry.openPrice), closePrice),
+          step,
+        )
+      : (entry.outcome as JournalOutcome);
 
   return {
     id: entry.id,
