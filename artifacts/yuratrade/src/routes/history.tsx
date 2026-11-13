@@ -25,7 +25,7 @@ export const Route = createFileRoute("/history")({ component: HistoryPage });
 const outcomeStyles: Record<JournalOutcome, string> = {
   pending: "border-white/10 bg-white/5 text-dim",
   unverified: "border-white/10 bg-white/5 text-muted",
-  overlay: "border-loss/20 bg-loss/10 text-loss",
+  overlay: "border-blue/20 bg-blue/5 text-blue-soft",
   win: "border-win/20 bg-win/10 text-win",
   loss: "border-loss/20 bg-loss/10 text-loss",
   draw: "border-blue/20 bg-blue/10 text-blue-soft",

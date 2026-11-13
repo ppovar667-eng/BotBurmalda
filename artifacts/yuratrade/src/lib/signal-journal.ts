@@ -255,12 +255,12 @@ function emptyStoredTotals(): SignalJournalTotalsByGroup {
 
 function isCountedOutcome(
   outcome: JournalOutcome | undefined,
-): outcome is "win" | "loss" | "draw" | "overlay" {
-  return outcome === "win" || outcome === "loss" || outcome === "draw" || outcome === "overlay";
+): outcome is "win" | "loss" | "draw" {
+  return outcome === "win" || outcome === "loss" || outcome === "draw";
 }
 
 function isLossOutcome(outcome: JournalOutcome | undefined) {
-  return outcome === "loss" || outcome === "overlay";
+  return outcome === "loss";
 }
 
 function addOutcomeToTotals(
@@ -295,7 +295,7 @@ function readStoredSignalJournal(local: Storage): StoredSignalJournal | null {
     typeof decoded === "object" &&
     decoded !== null &&
     !Array.isArray(decoded) &&
-    (envelopeVersion === 2 || envelopeVersion === 3)
+    (envelopeVersion === 2 || envelopeVersion === 3 || envelopeVersion === 4)
       ? (decoded as { entries?: unknown; totals?: unknown })
       : null;
   const rawEntries = Array.isArray(decoded) ? decoded : envelope?.entries;
@@ -328,9 +328,17 @@ function readStoredSignalJournal(local: Storage): StoredSignalJournal | null {
         draws,
         hitRate: decided > 0 ? (wins / decided) * 100 : null,
       };
-    } else if (envelopeVersion === 2 && previous.outcome === "overlay") {
-      // Version 2 stored overlay attempts but omitted them from its cached totals.
-      addOutcomeToTotals(totals, corrected.group, corrected.outcome);
+    } else if (envelopeVersion === 3 && previous.outcome === "overlay") {
+      // Version 3 counted intermediate attempts; only terminal series outcomes count now.
+      const groupTotals = totals[corrected.group];
+      const losses = Math.max(0, groupTotals.losses - 1);
+      const decided = groupTotals.wins + losses;
+      totals[corrected.group] = {
+        ...groupTotals,
+        losses,
+        settled: groupTotals.wins + losses + groupTotals.draws,
+        hitRate: decided > 0 ? (groupTotals.wins / decided) * 100 : null,
+      };
     }
   }
   return {
@@ -376,7 +384,7 @@ function writeSignalJournal(entries: SignalJournalEntry[]) {
     }
     local.setItem(
       STORAGE_KEY,
-      JSON.stringify({ version: 3, entries: nextEntries, totals: nextTotals }),
+      JSON.stringify({ version: 4, entries: nextEntries, totals: nextTotals }),
     );
     if (typeof window !== "undefined") window.dispatchEvent(new Event(JOURNAL_EVENT));
     return true;
@@ -443,6 +451,7 @@ export function summarizeSignals(entries: SignalJournalEntry[]): SignalSummary {
   let decided = 0;
 
   for (const entry of entries) {
+    if (entry.outcome === "overlay") continue;
     if (entry.outcome === "pending") {
       pending += 1;
       continue;
