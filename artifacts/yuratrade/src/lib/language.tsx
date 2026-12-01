@@ -16,6 +16,19 @@ const copy = {
   "home.eyebrow": ["ТОЛЬКО ВАЛЮТНЫЕ ПАРЫ", "ТІЛЬКИ ВАЛЮТНІ ПАРИ", "CURRENCY PAIRS ONLY"],
   "home.title": ["Сигналы для валютного рынка", "Сигнали для валютного ринку", "Signals for currency markets"],
   "home.joinTeam": ["Попасть в команду", "Приєднатися до команди", "Join the team"],
+  "home.teamTitle": ["Доступ в команду для учеников", "Доступ до команди для учнів", "Team access for students"],
+  "home.teamSessions": ["Ежедневные торговые сессии", "Щоденні торгові сесії", "Daily trading sessions"],
+  "home.teamLearning": ["Бесплатное обучение", "Безкоштовне навчання", "Free training"],
+  "home.teamImageAlt": [
+    "Скриншот публикации в Telegram-сообществе VLADOS TEAM с итогами торговой сессии",
+    "Скриншот публікації в Telegram-спільноті VLADOS TEAM з підсумками торгової сесії",
+    "Screenshot of a VLADOS TEAM Telegram community post summarizing a trading session",
+  ],
+  "home.teamImageCaption": [
+    "Скриншот из сообщества. Прошлые результаты не гарантируют будущих.",
+    "Скриншот зі спільноти. Минулі результати не гарантують майбутніх.",
+    "Screenshot from the community. Past results do not guarantee future performance.",
+  ],
   "home.body": [
     "PRIME BOT анализирует доступные валютные пары Pocket Option, показывает направление, цену входа и время экспирации. Сделки автоматически не открываются.",
     "PRIME BOT аналізує доступні валютні пари Pocket Option, показує напрямок, ціну входу та час експірації. Угоди автоматично не відкриваються.",
