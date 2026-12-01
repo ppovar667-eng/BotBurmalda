@@ -2,6 +2,7 @@ type TelegramWebApp = {
   initData?: string;
   ready?: () => void;
   expand?: () => void;
+  openTelegramLink?: (url: string) => void;
 };
 
 declare global {
