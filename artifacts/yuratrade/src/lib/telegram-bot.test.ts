@@ -30,7 +30,7 @@ test("start command detection accepts bot addressing and payloads", () => {
   assert.equal(isTelegramStartCommand("hello /start"), false);
 });
 
-test("start message has registration and already-registered buttons, without Mini App", () => {
+test("start message preserves registration buttons and adds the team contact, without Mini App", () => {
   assert.equal(
     POCKET_OPTION_REFERRAL_URL,
     "https://po-ru4.click/register?utm_campaign=857649&utm_source=affiliate&utm_medium=sr&a=iRpVNOoIijYLHF&al=1802408&ac=youtube&cid=985161",
@@ -42,6 +42,7 @@ test("start message has registration and already-registered buttons, without Min
       text: "Уже зарегистрирован",
       callback_data: ALREADY_REGISTERED_CALLBACK_DATA,
     }],
+    [{ text: "Попасть в команду", url: "https://t.me/m/ZCTiAEHtMGU6" }],
   ]);
   assert.equal(JSON.stringify(reply).includes("web_app"), false);
   assert.match(reply.text, /админ-ID.*регистрация и депозит не нужны/s);
@@ -53,7 +54,7 @@ test("verified-user menu has localized actions and the configured destinations",
   const reply = buildTelegramMainMenuMarkup("uk");
   assert.deepEqual(
     reply.inline_keyboard.map((row) => row[0]?.text),
-    ["Відкрити SignalAI", "Обрати мову", "Інструкція", "Підтримка"],
+    ["Відкрити SignalAI", "Обрати мову", "Інструкція", "Підтримка", "Приєднатися до команди"],
   );
   const openButton = reply.inline_keyboard[0]?.[0];
   assert.ok(openButton && "web_app" in openButton);
@@ -67,8 +68,29 @@ test("verified-user menu has localized actions and the configured destinations",
   const supportButton = reply.inline_keyboard[3]?.[0];
   assert.ok(supportButton && "url" in supportButton);
   assert.equal(supportButton.url, "https://t.me/vladosprime1");
+  const teamButton = reply.inline_keyboard[4]?.[0];
+  assert.ok(teamButton && "url" in teamButton);
+  assert.equal(teamButton.url, "https://t.me/m/ZCTiAEHtMGU6");
   assert.equal(buildTelegramMainMenuMarkup("en").inline_keyboard[0]?.[0]?.text, "Open SignalAI");
   assert.equal(buildTelegramMainMenuMarkup("ru").inline_keyboard[1]?.[0]?.text, "Выбрать язык");
+});
+
+test("the team contact is available before and after verification in every supported language", () => {
+  for (const [locale, label] of [
+    ["ru", "Попасть в команду"],
+    ["uk", "Приєднатися до команди"],
+    ["en", "Join the team"],
+  ] as const) {
+    for (const markup of [
+      buildTelegramStartReply(locale).reply_markup,
+      buildTelegramMainMenuMarkup(locale),
+    ]) {
+      const buttons = markup.inline_keyboard.flat();
+      const teamButtons = buttons.filter((button) => button.text === label);
+      assert.equal(teamButtons.length, 1);
+      assert.deepEqual(teamButtons[0], { text: label, url: "https://t.me/m/ZCTiAEHtMGU6" });
+    }
+  }
 });
 
 test("language picker accepts only supported locales and exposes localized instructions", () => {

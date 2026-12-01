@@ -4,6 +4,7 @@ import { POCKET_OPTION_REFERRAL_URL } from "./pocket-gate-config.ts";
 import type { PocketGateVerification } from "./pocket-gate.ts";
 
 export const ALREADY_REGISTERED_CALLBACK_DATA = "already_registered";
+const TEAM_CONTACT_URL = "https://t.me/m/ZCTiAEHtMGU6";
 
 export type TelegramLocale = "ru" | "uk" | "en";
 
@@ -30,6 +31,7 @@ const messages: Record<
     chooseLanguage: string;
     instructions: string;
     support: string;
+    joinTeam: string;
     chooseLanguagePrompt: string;
     languageChanged: string;
     instructionsText: string;
@@ -56,6 +58,7 @@ const messages: Record<
     chooseLanguage: "Выбрать язык",
     instructions: "Инструкция",
     support: "Поддержка",
+    joinTeam: "Попасть в команду",
     chooseLanguagePrompt: "Выберите язык:",
     languageChanged: "Язык изменён.",
     instructionsText: "Как пользоваться SignalAI:\n1. Нажмите «Открыть SignalAI».\n2. Выберите доступную валютную пару и срок сигнала.\n3. Дождитесь окончания таймера и проверьте актуальные котировки перед входом.\n\nСделки выполняются вручную. Сигналы не гарантируют прибыль — торгуйте ответственно.",
@@ -81,6 +84,7 @@ const messages: Record<
     chooseLanguage: "Обрати мову",
     instructions: "Інструкція",
     support: "Підтримка",
+    joinTeam: "Приєднатися до команди",
     chooseLanguagePrompt: "Оберіть мову:",
     languageChanged: "Мову змінено.",
     instructionsText: "Як користуватися SignalAI:\n1. Натисніть «Відкрити SignalAI».\n2. Оберіть доступну валютну пару та строк сигналу.\n3. Дочекайтеся завершення таймера й перевірте актуальні котирування перед входом.\n\nУгоди виконуються вручну. Сигнали не гарантують прибуток — торгуйте відповідально.",
@@ -106,6 +110,7 @@ const messages: Record<
     chooseLanguage: "Choose language",
     instructions: "Instructions",
     support: "Support",
+    joinTeam: "Join the team",
     chooseLanguagePrompt: "Choose a language:",
     languageChanged: "Language updated.",
     instructionsText: "How to use SignalAI:\n1. Tap “Open SignalAI”.\n2. Choose an available currency pair and signal expiry.\n3. Wait for the timer to finish and check the latest quote before entering.\n\nTrades are placed manually. Signals do not guarantee profit — trade responsibly.",
@@ -160,6 +165,7 @@ export function buildTelegramMainMenuMarkup(languageCode?: string) {
         callback_data: TELEGRAM_INSTRUCTIONS_CALLBACK_DATA,
       }],
       [{ text: copy.support, url: SUPPORT_URL }],
+      [{ text: copy.joinTeam, url: TEAM_CONTACT_URL }],
     ],
   };
 }
@@ -202,6 +208,7 @@ export function buildTelegramStartReply(languageCode?: string) {
           text: copy.alreadyRegistered,
           callback_data: ALREADY_REGISTERED_CALLBACK_DATA,
         }],
+        [{ text: copy.joinTeam, url: TEAM_CONTACT_URL }],
       ],
     },
   };
