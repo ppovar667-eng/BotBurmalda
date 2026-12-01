@@ -15,10 +15,14 @@ const copy = {
   "nav.noLevel": ["Без уровня", "Без рівня", "No level"],
   "home.eyebrow": ["ТОЛЬКО ВАЛЮТНЫЕ ПАРЫ", "ТІЛЬКИ ВАЛЮТНІ ПАРИ", "CURRENCY PAIRS ONLY"],
   "home.title": ["Сигналы для валютного рынка", "Сигнали для валютного ринку", "Signals for currency markets"],
-  "home.joinTeam": ["Попасть в команду", "Приєднатися до команди", "Join the team"],
-  "home.teamTitle": ["Доступ в команду для учеников", "Доступ до команди для учнів", "Team access for students"],
-  "home.teamSessions": ["Ежедневные торговые сессии", "Щоденні торгові сесії", "Daily trading sessions"],
-  "home.teamLearning": ["Бесплатное обучение", "Безкоштовне навчання", "Free training"],
+  "home.joinTeam": ["Вступить в команду", "Приєднатися до команди", "Join the team"],
+  "home.teamTitle": ["НАБОР В МОЮ КОМАНДУ - VLADOS TEAM 💸", "НАБІР ДО МОЄЇ КОМАНДИ - VLADOS TEAM 💸", "JOIN MY TEAM - VLADOS TEAM 💸"],
+  "home.teamBody": [
+    "Что вы получаете?\n\n💬Закрытую VIP группу с ежедневными торговыми сессиями\n\n🧠Обучение стратегиям по которым я торгую\n\n🤖Доступ к боту с сигналами\n\n📲Обратная связь от меня 24/7\n\nВсе бесплатно! Также дам промокод +100% к пополнению\n\nКто хочет обучаться и торговать вместе со мной, нажимай на кнопку ниже👇🏻",
+    "Що ви отримуєте?\n\n💬Закриту VIP групу зі щоденними торговими сесіями\n\n🧠Навчання стратегіям, за якими я торгую\n\n🤖Доступ до бота із сигналами\n\n📲Зворотний зв’язок від мене 24/7\n\nУсе безкоштовно! Також дам промокод +100% до поповнення\n\nХто хоче навчатися й торгувати разом зі мною, натискай кнопку нижче👇🏻",
+    "What do you get?\n\n💬A private VIP group with daily trading sessions\n\n🧠Training in the strategies I use to trade\n\n🤖Access to the signal bot\n\n📲Feedback from me 24/7\n\nEverything is free! I’ll also give you a promo code for +100% on your deposit\n\nWant to learn and trade with me? Tap the button below👇🏻",
+  ],
+  "home.teamPhotoAlt": ["Фотография VLADOS TEAM", "Фотографія VLADOS TEAM", "VLADOS TEAM photo"],
   "home.teamImageAlt": [
     "Скриншот публикации в Telegram-сообществе VLADOS TEAM с итогами торговой сессии",
     "Скриншот публікації в Telegram-спільноті VLADOS TEAM з підсумками торгової сесії",

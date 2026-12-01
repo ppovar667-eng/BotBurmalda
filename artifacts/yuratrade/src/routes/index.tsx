@@ -17,25 +17,32 @@ function Home() {
             className="panel mb-4 overflow-hidden border-blue-soft/20 p-4 sm:p-5"
           >
             <h2 id="team-invite-title" className="text-xl font-bold text-fg">{t("home.teamTitle")}</h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted marker:text-blue-soft">
-              <li>{t("home.teamSessions")}</li>
-              <li>{t("home.teamLearning")}</li>
-            </ul>
+            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted">{t("home.teamBody")}</p>
             <figure className="mt-4">
-              <img
-                src={`${import.meta.env.BASE_URL}images/team-session.webp`}
-                alt={t("home.teamImageAlt")}
-                width={720}
-                height={1564}
-                decoding="async"
-                className="h-auto w-full rounded-xl border border-white/10"
-              />
+              <div className="grid grid-cols-2 gap-2">
+                <img
+                  src={`${import.meta.env.BASE_URL}images/vlados-team.webp`}
+                  alt={t("home.teamPhotoAlt")}
+                  width={720}
+                  height={720}
+                  decoding="async"
+                  className="h-44 w-full rounded-xl border border-white/10 bg-[#080b12] object-contain sm:h-52"
+                />
+                <img
+                  src={`${import.meta.env.BASE_URL}images/team-session.webp`}
+                  alt={t("home.teamImageAlt")}
+                  width={720}
+                  height={1564}
+                  decoding="async"
+                  className="h-44 w-full rounded-xl border border-white/10 bg-[#080b12] object-contain sm:h-52"
+                />
+              </div>
               <figcaption className="mt-2 text-xs leading-relaxed text-dim">
                 {t("home.teamImageCaption")}
               </figcaption>
             </figure>
             <a
-              className="btn-ghost mt-4 flex min-h-12 w-full items-center justify-center"
+              className="btn-prime mt-4 min-h-12 w-full"
               href="https://t.me/m/ZCTiAEHtMGU6"
               target="_blank"
               rel="noopener noreferrer"
