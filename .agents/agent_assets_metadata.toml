@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "el_Sjk3BkWHYxR-S8BQMr"
+uri = "file://generated-artifacts/prime-bot-full-source.zip"
+type = "unspecified"
+title = "PRIME BOT — полный архив исходников"
+description = "Telegram-бот, Mini App, интерфейс, изображения, настройки в коде, миграции и инструкция запуска. Без секретных ключей и базы пользователей."
+logical_id = "c40840d0-2191-44b0-801b-54098c543a49"
+content_hash = "sha256:945bf3f1b4cad10e10ad044b01595d9c27f92cb5c1cc4924658925ff9c508845"
+size = 1677517
+mtime_ms = 1796196397851
+storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:6a850061-6848-4982-a8d2-8780072c189c/c40840d0-2191-44b0-801b-54098c543a49/651e0683-192d-4fe0-aa33-3bed456dbf93"
+storage_version_token = "1796196406662115"
+content_type = "application/octet-stream"
