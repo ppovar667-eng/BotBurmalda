@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { GraduationCap, History, LayoutDashboard, UserRound } from "lucide-react";
+import { Gift, GraduationCap, History, LayoutDashboard, UserRound } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { BrandName } from "@/components/brand";
 import { formatRublePrice, levelForPocketAccount } from "@/lib/levels";
@@ -26,6 +26,7 @@ const links = [
   { to: "/history", label: "nav.history", icon: History },
   { to: "/learn", label: "nav.learn", icon: GraduationCap },
   { to: "/profile", label: "nav.profile", icon: UserRound },
+  { to: "/rewards", label: "nav.rewards", icon: Gift },
 ] as const;
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -164,7 +165,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <main className="relative z-10 mx-auto w-full max-w-lg px-3 pt-4 pb-[calc(6.25rem+env(safe-area-inset-bottom))] sm:px-4 sm:pt-6">{children}</main>
       <nav className="fixed inset-x-3 z-20 lg:hidden" style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-        <div className="nav-glass grid h-16 grid-cols-4 rounded-3xl border border-white/12 bg-white/8 shadow-[0_10px_40px_rgba(0,0,0,0.28)] backdrop-blur-2xl">
+        <div className="nav-glass grid h-16 grid-cols-5 rounded-3xl border border-white/12 bg-white/8 shadow-[0_10px_40px_rgba(0,0,0,0.28)] backdrop-blur-2xl">
           {links.map((item) => {
             const on = item.to === "/" ? path === "/" : path.startsWith(item.to);
             return (

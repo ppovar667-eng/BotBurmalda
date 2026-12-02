@@ -32,6 +32,7 @@ const messages: Record<
     instructions: string;
     support: string;
     joinTeam: string;
+    rewards: string;
     chooseLanguagePrompt: string;
     languageChanged: string;
     instructionsText: string;
@@ -59,6 +60,7 @@ const messages: Record<
     instructions: "Инструкция",
     support: "Поддержка",
     joinTeam: "Попасть в команду",
+    rewards: "Колесо фортуны",
     chooseLanguagePrompt: "Выберите язык:",
     languageChanged: "Язык изменён.",
     instructionsText: "Как пользоваться SignalAI:\n1. Нажмите «Открыть SignalAI».\n2. Выберите доступную валютную пару и срок сигнала.\n3. Дождитесь окончания таймера и проверьте актуальные котировки перед входом.\n\nСделки выполняются вручную. Сигналы не гарантируют прибыль — торгуйте ответственно.",
@@ -85,6 +87,7 @@ const messages: Record<
     instructions: "Інструкція",
     support: "Підтримка",
     joinTeam: "Приєднатися до команди",
+    rewards: "Колесо фортуни",
     chooseLanguagePrompt: "Оберіть мову:",
     languageChanged: "Мову змінено.",
     instructionsText: "Як користуватися SignalAI:\n1. Натисніть «Відкрити SignalAI».\n2. Оберіть доступну валютну пару та строк сигналу.\n3. Дочекайтеся завершення таймера й перевірте актуальні котирування перед входом.\n\nУгоди виконуються вручну. Сигнали не гарантують прибуток — торгуйте відповідально.",
@@ -111,6 +114,7 @@ const messages: Record<
     instructions: "Instructions",
     support: "Support",
     joinTeam: "Join the team",
+    rewards: "Fortune wheel",
     chooseLanguagePrompt: "Choose a language:",
     languageChanged: "Language updated.",
     instructionsText: "How to use SignalAI:\n1. Tap “Open SignalAI”.\n2. Choose an available currency pair and signal expiry.\n3. Wait for the timer to finish and check the latest quote before entering.\n\nTrades are placed manually. Signals do not guarantee profit — trade responsibly.",
@@ -166,6 +170,7 @@ export function buildTelegramMainMenuMarkup(languageCode?: string) {
       }],
       [{ text: copy.support, url: SUPPORT_URL }],
       [{ text: copy.joinTeam, url: TEAM_CONTACT_URL }],
+      [{ text: copy.rewards, web_app: { url: new URL("rewards", SIGNAL_AI_URL).href } }],
     ],
   };
 }

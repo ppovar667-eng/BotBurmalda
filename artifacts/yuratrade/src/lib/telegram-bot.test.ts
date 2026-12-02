@@ -23,6 +23,17 @@ import {
 } from "./telegram-admin.ts";
 import { POCKET_OPTION_REFERRAL_URL } from "./pocket-gate-config.ts";
 
+test("fortune wheel is appended to the verified menu in every language", () => {
+  for (const locale of ["ru", "uk", "en"] as const) {
+    const buttons = buildTelegramMainMenuMarkup(locale).inline_keyboard.flat();
+    assert.equal(buttons.length, 6);
+    const wheel = buttons.at(-1);
+    assert.ok(wheel && "web_app" in wheel);
+    assert.equal(wheel.web_app.url, "https://yura-trade-trading-dashboard.replit.app/rewards");
+    assert.equal(buildTelegramStartReply(locale).reply_markup.inline_keyboard.flat().length, 3);
+  }
+});
+
 test("start command detection accepts bot addressing and payloads", () => {
   assert.equal(isTelegramStartCommand("/start"), true);
   assert.equal(isTelegramStartCommand("/start@Signalradikai_bot campaign"), true);
@@ -54,7 +65,7 @@ test("verified-user menu has localized actions and the configured destinations",
   const reply = buildTelegramMainMenuMarkup("uk");
   assert.deepEqual(
     reply.inline_keyboard.map((row) => row[0]?.text),
-    ["Відкрити SignalAI", "Обрати мову", "Інструкція", "Підтримка", "Приєднатися до команди"],
+    ["Відкрити SignalAI", "Обрати мову", "Інструкція", "Підтримка", "Приєднатися до команди", "Колесо фортуни"],
   );
   const openButton = reply.inline_keyboard[0]?.[0];
   assert.ok(openButton && "web_app" in openButton);

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LearnRouteImport } from './routes/learn'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as RewardsRouteImport } from './routes/rewards'
 import { Route as SignalRouteImport } from './routes/signal'
 import { Route as ApiTicksRouteImport } from './routes/api.ticks'
 import { Route as TelegramWebhookRouteImport } from './routes/telegram.webhook'
@@ -37,6 +38,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RewardsRoute = RewardsRouteImport.update({
+  id: '/rewards',
+  path: '/rewards',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignalRoute = SignalRouteImport.update({
   id: '/signal',
   path: '/signal',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/history': typeof HistoryRoute
   '/learn': typeof LearnRoute
   '/profile': typeof ProfileRoute
+  '/rewards': typeof RewardsRoute
   '/signal': typeof SignalRoute
   '/api/ticks': typeof ApiTicksRoute
   '/telegram/webhook': typeof TelegramWebhookRoute
@@ -67,6 +74,7 @@ export interface FileRoutesByTo {
   '/history': typeof HistoryRoute
   '/learn': typeof LearnRoute
   '/profile': typeof ProfileRoute
+  '/rewards': typeof RewardsRoute
   '/signal': typeof SignalRoute
   '/api/ticks': typeof ApiTicksRoute
   '/telegram/webhook': typeof TelegramWebhookRoute
@@ -77,6 +85,7 @@ export interface FileRoutesById {
   '/history': typeof HistoryRoute
   '/learn': typeof LearnRoute
   '/profile': typeof ProfileRoute
+  '/rewards': typeof RewardsRoute
   '/signal': typeof SignalRoute
   '/api/ticks': typeof ApiTicksRoute
   '/telegram/webhook': typeof TelegramWebhookRoute
@@ -88,6 +97,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/learn'
     | '/profile'
+    | '/rewards'
     | '/signal'
     | '/api/ticks'
     | '/telegram/webhook'
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/learn'
     | '/profile'
+    | '/rewards'
     | '/signal'
     | '/api/ticks'
     | '/telegram/webhook'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/learn'
     | '/profile'
+    | '/rewards'
     | '/signal'
     | '/api/ticks'
     | '/telegram/webhook'
@@ -116,6 +128,7 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRoute
   LearnRoute: typeof LearnRoute
   ProfileRoute: typeof ProfileRoute
+  RewardsRoute: typeof RewardsRoute
   SignalRoute: typeof SignalRoute
   ApiTicksRoute: typeof ApiTicksRoute
   TelegramWebhookRoute: typeof TelegramWebhookRoute
@@ -151,6 +164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rewards': {
+      id: '/rewards'
+      path: '/rewards'
+      fullPath: '/rewards'
+      preLoaderRoute: typeof RewardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/signal': {
       id: '/signal'
       path: '/signal'
@@ -180,6 +200,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRoute,
   LearnRoute: LearnRoute,
   ProfileRoute: ProfileRoute,
+  RewardsRoute: RewardsRoute,
   SignalRoute: SignalRoute,
   ApiTicksRoute: ApiTicksRoute,
   TelegramWebhookRoute: TelegramWebhookRoute,
