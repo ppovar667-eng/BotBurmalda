@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Gift, Coins, RotateCw, Info, Lock } from "lucide-react";
+import { Gift, Coins, RotateCw, Lock } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import { parseRewardState, REWARD_STORAGE_KEY } from "@/lib/rewards";
 import { readRewards, spinRewards, type RewardView } from "@/lib/rewards-api";
@@ -141,30 +141,9 @@ function RewardsPage() {
         </div>
       </section>
 
-      <section className="panel rise rise-2 p-4" data-testid="section-reward-scheme" aria-labelledby="scheme-title">
-        <h2 id="scheme-title" className="flex items-center gap-2 font-bold text-fg">
-          <Info className="size-4 text-blue-soft" aria-hidden="true" /> {t("rewards.schemeTitle")}
-        </h2>
-        <ol className="mt-3 space-y-2">
-          {SCHEME.map((row, i) => {
-            const current = state ? Math.min(cycle, 3) === i + 1 : false;
-            return (
-              <li key={i} data-testid={`row-scheme-${i + 1}`} className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${current ? "border-blue-soft/60 bg-blue/10" : "border-white/8 bg-white/[0.03]"}`}>
-                <span className={`text-sm ${current ? "font-bold text-fg" : "text-muted"}`}>{i === 2 ? t("rewards.periodLater") : t("rewards.period", { n: i + 1 })}</span>
-                <span className="font-mono text-sm font-bold text-fg tabular-nums">{row.map(format).join(" / ")}</span>
-              </li>
-            );
-          })}
-        </ol>
-        <p className="mt-3 text-sm leading-relaxed text-fg/90">{t("rewards.schemeMax")}</p>
-      </section>
-
-      <section className="panel rise rise-3 p-5" aria-busy={busy}>
+      <section className="panel rise rise-2 p-5" aria-busy={busy}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span data-testid="text-reward-cycle" className="rounded-full bg-blue/10 px-3 py-1 font-semibold text-blue-soft">{t("rewards.currentPeriod", { n: cycle })}</span>
-          {state && state.nextPrize !== null && !terminal ? (
-            <span data-testid="text-reward-next" className="text-muted">{t("rewards.nextPrize", { prize: format(state.nextPrize) })}</span>
-          ) : null}
         </div>
         <RewardWheel
           slots={slots}
@@ -175,7 +154,7 @@ function RewardsPage() {
           highlight={highlight}
           formatValue={format}
           unit={t("rewards.points")}
-          ariaLabel={t("rewards.wheelLabel", { list: slots.map((v, i) => `${format(v)}${i < used ? ` (${t("rewards.used")})` : i === used ? ` (${t("rewards.next")})` : ""}`).join(", ") })}
+          ariaLabel={t("rewards.wheelLabel", { list: slots.map((v) => format(v)).join(", ") })}
         />
         {terminal ? (
           <p data-testid="text-reward-terminal" className="mt-4 flex gap-2 rounded-xl border border-warn/30 bg-warn/5 px-3 py-2 text-sm leading-relaxed text-fg">
