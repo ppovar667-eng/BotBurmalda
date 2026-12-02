@@ -152,13 +152,9 @@ function RewardsPage() {
         </div>
         <h1 className="mt-2 text-2xl font-extrabold text-fg">{t("rewards.title")}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">{t("rewards.intro")}</p>
-        <p data-testid="text-reward-fixed-terms" className="mt-3 rounded-xl border border-blue-soft/30 bg-blue/5 p-3 text-sm leading-relaxed text-fg">
-          {t("rewards.fixedTerms")}
-        </p>
         <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-3">
           <div>
             <p className="text-xs text-dim">{t("rewards.balance")}</p>
-            <p className="text-[11px] text-dim">{t("rewards.notMoney")}</p>
           </div>
           <p data-testid="text-reward-balance" className="flex items-center gap-2 font-mono text-2xl font-bold text-blue-soft tabular-nums">
             <Coins className="size-6" aria-hidden="true" /> {state ? format(state.points) : "—"}
@@ -260,7 +256,6 @@ function RewardsPage() {
       </section>
 
       {legacyPoints !== null ? <p className="px-1 text-xs leading-relaxed text-dim">{t("rewards.legacyPoints", { amount: format(legacyPoints) })}</p> : null}
-      <p className="px-1 text-xs leading-relaxed text-dim">{t("rewards.disclaimer")}</p>
     </div>
   );
 }
