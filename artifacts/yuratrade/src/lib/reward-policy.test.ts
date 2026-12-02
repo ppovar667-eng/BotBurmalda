@@ -167,6 +167,15 @@ test("sparse observations cannot fabricate a deposit inside the last three days"
   assert.equal(account.deposits.length, 0);
 });
 
+test("a proven recent first deposit unlocks access after an old zero-deposit baseline", () => {
+  const old = observeRewardSnapshot(null, { totalUsdCents: 0, firstDepositEarliest: null }, 100, now - 10 * REWARD_DAY_MS);
+  const updated = observeRewardSnapshot(old, {
+    totalUsdCents: 5000, firstDepositEarliest: now - REWARD_DAY_MS,
+  }, 100, now);
+  assert.equal(rewardAvailability(updated, now).active, true);
+  assert.equal(updated.access?.until, now + 2 * REWARD_DAY_MS);
+  assert.equal(updated.deposits[0].from, now - REWARD_DAY_MS);
+});
 test("decreasing totals fail closed and out-of-order responses cannot double-count", () => {
   const start = eligible();
   assert.throws(() => observeRewardSnapshot(start,

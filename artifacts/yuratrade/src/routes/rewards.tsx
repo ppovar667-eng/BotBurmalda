@@ -96,7 +96,7 @@ function RewardsPage() {
   const slots = frozen?.slots ?? state?.cycleRewards ?? SCHEME[0];
   const used = frozen ? frozen.used : (state?.spinPosition ?? 0);
   const highlight = frozen ? frozen.index : null;
-  const error = query.isError || mutation.isError;
+  const error = query.isError || mutation.isError || !!state?.checkUnavailable;
   const busy = spinning || mutation.isPending;
   const canSpin = !!state?.canSpin && !query.isError && !busy;
 
@@ -108,6 +108,8 @@ function RewardsPage() {
 
   const reason = !state
     ? t("rewards.checking")
+    : state.checkUnavailable
+      ? t("rewards.checkUnavailable")
     : !state.active
       ? t("rewards.locked")
       : state.remainingSpins <= 0
@@ -118,6 +120,7 @@ function RewardsPage() {
 
   const label = spinning || mutation.isPending
     ? t("rewards.spinning")
+    : state?.checkUnavailable ? t("rewards.retryCheck")
     : !state?.active ? t("rewards.depositToSpin")
     : state.remainingSpins <= 0 && terminal ? t("rewards.finished")
     : !state.canSpin ? t("rewards.tomorrow") : t("rewards.spin");
@@ -130,6 +133,9 @@ function RewardsPage() {
         </div>
         <h1 className="mt-2 text-2xl font-extrabold text-fg">{t("rewards.title")}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">{t("rewards.intro")}</p>
+        <p data-testid="text-reward-fixed-terms" className="mt-3 rounded-xl border border-blue-soft/30 bg-blue/5 p-3 text-sm leading-relaxed text-fg">
+          {t("rewards.fixedTerms")}
+        </p>
         <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-3">
           <div>
             <p className="text-xs text-dim">{t("rewards.balance")}</p>
@@ -190,6 +196,9 @@ function RewardsPage() {
         {state ? (
           <div className="space-y-1 rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
             <p>{t("rewards.confirmedDeposits", { amount: format(state.recentRub) })}</p>
+            <p data-testid="text-reward-checked-at" className="text-muted">
+              {t("rewards.checkedAt", { date: formatDate(state.checkedAt) })}
+            </p>
             <p className="text-muted">
               {state.active && state.accessUntil ? t("rewards.accessUntil", { date: formatDate(state.accessUntil), count: state.remainingSpins }) : t("rewards.locked")}
             </p>
@@ -207,6 +216,7 @@ function RewardsPage() {
           {query.isFetching ? t("rewards.checking") : t("rewards.refresh")}
         </button>
         <p className="text-xs leading-relaxed text-dim">{t("rewards.trackingNote")}</p>
+        <p className="text-sm leading-relaxed text-muted">{t("rewards.autoChecks")}</p>
       </section>
 
       <section className="panel p-4">

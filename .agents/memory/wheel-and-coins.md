@@ -5,7 +5,7 @@ description: User-requested wheel access and coin exchange business rules, separ
 
 The user requested one wheel spin per day, with access to spin for three consecutive days for users whose deposits in the last three days total at least 5,000 rubles. The user chose a fixed three-day access grant, not a rolling eligibility check each day. The latest request replaces the old random rewards and ×4/×10 multipliers with exact fixed amounts: first access period 500/0/100 coins, second period after qualifying new deposits 100/0/0, all subsequent periods zero. The user explicitly confirmed no multipliers.
 
-The user accepted a readable disclosure alongside a usable wheel. Describe the fixed schedule and maximum of 700 new coins openly; do not present fixed awards as random or imply the wheel can reach the requested 1,000-coin cash-exchange minimum by itself. Cash exchange remains unavailable unless separately implemented with an agreed payout process.
+The user accepted a compact readable disclosure before spinning alongside automatic deposit verification, without changing the wheel's appearance or existing balances. Describe the fixed schedule and maximum of 700 new coins openly; do not present fixed awards as random or imply the wheel can reach the requested 1,000-coin cash-exchange minimum by itself. Cash exchange remains unavailable unless separately implemented with an agreed payout process.
 
 **Why:** the user approved proceeding with the disclosure after the fixed schedule and unreachable exchange threshold were explained.
 

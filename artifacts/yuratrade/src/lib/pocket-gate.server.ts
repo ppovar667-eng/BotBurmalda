@@ -154,26 +154,26 @@ export async function readPartnerStatus(pocketOptionId: string, requireRewardSyn
       console.error("[pocket-partner-api] invalid_json");
       throw new Error("Partner API returned invalid JSON.");
     }
+    let partnerStatus: ReturnType<typeof parsePocketPartnerStatus>;
     try {
-      const partnerStatus = parsePocketPartnerStatus(payload, pocketOptionId);
-      if (partnerStatus.registered) {
-        try {
-          const { observePartnerRewards } = await import("./rewards-store.server");
-          await observePartnerRewards(pocketOptionId, payload, sampledAt);
-        } catch {
-          // Reward outages must not block the existing signal-access flow.
-          if (requireRewardSync) throw new Error("Reward deposit sync unavailable");
-          console.warn("[rewards] deposit_observation_unavailable");
-        }
-      }
-      if (partnerStatus.hasDeposit && partnerStatus.depositAmount === null) {
-        console.error("[pocket-partner-api] balance_missing");
-      }
-      return partnerStatus;
+      partnerStatus = parsePocketPartnerStatus(payload, pocketOptionId);
     } catch {
       console.error("[pocket-partner-api] invalid_account_status");
       throw new Error("Partner API response is missing required account status.");
     }
+    if (partnerStatus.registered) {
+      try {
+        const { observePartnerRewards } = await import("./rewards-store.server");
+        await observePartnerRewards(pocketOptionId, payload, sampledAt);
+      } catch {
+        console.warn("[rewards] deposit_observation_unavailable");
+        if (requireRewardSync) throw new Error("Reward deposit sync unavailable");
+      }
+    }
+    if (partnerStatus.hasDeposit && partnerStatus.depositAmount === null) {
+      console.error("[pocket-partner-api] balance_missing");
+    }
+    return partnerStatus;
   } finally {
     clearTimeout(timeout);
   }

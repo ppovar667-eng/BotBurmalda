@@ -82,7 +82,11 @@ export function observeRewardSnapshot(
   account.rewardCycle = previous ? rewardCycleFor(previous) : 0;
   if (account.access) account.access.multiplier = 1;
   const delta = snapshot.totalUsdCents - account.totalUsdCents;
-  const from = previous?.observedAt ?? snapshot.firstDepositEarliest;
+  const from = previous
+    ? previous.totalUsdCents === 0 && snapshot.firstDepositEarliest !== null
+      ? Math.max(previous.observedAt, snapshot.firstDepositEarliest)
+      : previous.observedAt
+    : snapshot.firstDepositEarliest;
   // On first contact old deposits become a baseline, never recent deposits.
   // Between observations the earliest possible time is used conservatively.
   if (delta > 0 && from !== null && from <= now && from > now - REWARD_ACCESS_MS) {

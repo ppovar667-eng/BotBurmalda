@@ -17,6 +17,8 @@ export type RewardView = {
   nextPrize: number | null;
   remainingSpins: number;
   recentRub: number;
+  checkedAt: number;
+  checkUnavailable: boolean;
 };
 
 export const readRewards = createServerFn({ method: "POST" })

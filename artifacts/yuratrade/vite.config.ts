@@ -69,6 +69,19 @@ function pocketFeedBootstrapPlugin(): Plugin {
   };
 }
 
+function rewardChecksBootstrapPlugin(): Plugin {
+  return {
+    name: "prime-bot:reward-deposit-checks",
+    apply: "serve",
+    async configureServer(server) {
+      const mod = await server.ssrLoadModule("/src/lib/reward-checks-worker.server.ts") as {
+        startRewardDepositChecks: () => () => void;
+      };
+      server.httpServer?.once("close", mod.startRewardDepositChecks());
+    },
+  };
+}
+
 /**
  * Live-preview OAuth popup — handled HERE so the agent never has to create a
  * `/auth/popup` route (and cannot break it by scaffolding a React page that
@@ -185,6 +198,7 @@ export default defineConfig(({ command, isPreview }) => ({
   plugins: [
     pgliteBootstrapPlugin(),
     pocketFeedBootstrapPlugin(),
+    rewardChecksBootstrapPlugin(),
     // Before tanstackStart so /auth/popup never falls through to the SPA.
     authPopupPlugin(),
     // Dev-only /__app-env, read by scripts/check-auth-invariant.mjs.
