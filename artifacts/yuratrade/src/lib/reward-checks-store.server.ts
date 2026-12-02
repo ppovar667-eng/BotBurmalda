@@ -1,7 +1,7 @@
 import type { Sql } from "./db.ts";
 import { ADMIN_IDS } from "./pocket-admin.ts";
 
-export const REWARD_CHECK_INTERVAL_MS = 5 * 60_000;
+export const REWARD_CHECK_INTERVAL_MS = 60_000;
 export const REWARD_CHECK_RETRY_MS = 60_000;
 export const REWARD_CHECK_LEASE_MS = 3 * 60_000;
 export const REWARD_CHECK_BATCH_SIZE = 12;

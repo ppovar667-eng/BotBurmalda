@@ -3,13 +3,17 @@ name: Wheel and coin rules
 description: User-requested wheel access and coin exchange business rules, separate from signal access.
 ---
 
-The user requested one wheel spin per day, with access to spin for three consecutive days for users whose deposits in the last three days total at least 5,000 rubles. The user chose a fixed three-day access grant, not a rolling eligibility check each day. The latest request replaces the old random rewards and ×4/×10 multipliers with exact fixed amounts: first access period 500/0/100 coins, second period after qualifying new deposits 100/0/0, all subsequent periods zero. The user explicitly confirmed no multipliers.
+The user requested one wheel spin per day, with access to spin for three consecutive days for users whose deposits in the last three days total at least 5,000 rubles. The user chose a fixed three-day access grant, not a rolling eligibility check each day. Base awards remain fixed: first access period 500/0/100 coins, second period after qualifying new deposits 100/0/0, all subsequent periods zero. In the latest clarification the user restored deposit-based multipliers: at least 5,000 rubles → ×1, 20,000 → ×4, 50,000 → ×10. This supersedes the earlier no-multiplier instruction.
 
-The user accepted a compact readable disclosure before spinning alongside automatic deposit verification, without changing the wheel's appearance or existing balances. Describe the fixed schedule and maximum of 700 new coins openly; do not present fixed awards as random or imply the wheel can reach the requested 1,000-coin cash-exchange minimum by itself. Cash exchange remains unavailable unless separately implemented with an agreed payout process.
+The user wants wheel access to open automatically after the qualifying deposit is confirmed, without pressing a verification or activation button. Do not automatically spend a spin or award coins during the background check.
 
-**Why:** the user approved proceeding with the disclosure after the fixed schedule and unreachable exchange threshold were explained.
+**Why:** the user clarified that the requested automatic access concerns the wheel, not a change to the bot's signal-access rules.
 
-**How to apply:** retain the existing cooldown and deposit eligibility. Track access periods persistently, not by capped history length or device storage. Do not reset existing balances or history when changing the reward scheme; existing used spin slots remain used. Missed slots do not carry into a later deposit-unlocked period.
+The user accepted a compact readable disclosure before spinning alongside automatic deposit verification, without changing the wheel's appearance or existing balances. Describe the fixed base schedule and multipliers openly: up to 700 new coins at ×1, 2,800 at ×4 or 7,000 at ×10; the 1,000-coin threshold is unreachable at ×1 alone. Cash exchange remains unavailable unless separately implemented with an agreed payout process.
+
+**Why:** the user approved proceeding with a readable disclosure; restoring multipliers does not authorize concealing the fixed schedule or claiming available cash payouts.
+
+**How to apply:** retain the existing cooldown and deposit eligibility. Track access periods persistently, not by capped history length or device storage. Higher tiers affect future awards only, without resetting expiry, balances, history or used spin slots. Missed slots do not carry into a later deposit-unlocked period.
 
 The user also requested a separate currency called «Монеты», a displayed balance, and exchange into real money at 1,000 coins = 5,000 rubles, with no exchange below 1,000 coins. Do not treat this request as permission to trust browser-stored game points as cash-redeemable balances.
 

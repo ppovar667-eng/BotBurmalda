@@ -4,9 +4,10 @@ import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient
 import { Gift, Coins, RotateCw, Lock } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import { parseRewardState, REWARD_STORAGE_KEY } from "@/lib/rewards";
-import { readRewards, spinRewards, type RewardView } from "@/lib/rewards-api";
+import { readRewards, spinRewards } from "@/lib/rewards-api";
 import { usePocket } from "@/lib/pocket";
 import { RewardWheel, rotationForSlot, WHEEL_SPIN_MS } from "@/components/reward-wheel";
+import { REWARD_AUTOMATIC_QUERY_OPTIONS, rewardPresentationKey } from "@/lib/reward-ui-policy";
 
 export const Route = createFileRoute("/rewards")({
   component: RewardsRoute,
@@ -20,14 +21,16 @@ function RewardsRoute() {
   return <QueryClientProvider client={client}><RewardsPage /></QueryClientProvider>;
 }
 
-type Frozen = { slots: readonly number[]; used: number; index: number };
+type Frozen = { slots: readonly number[]; used: number; index: number; snapshotKey: string };
 
 function RewardsPage() {
   const { language, t } = useLanguage();
   const { id } = usePocket();
   const client = useQueryClient();
   const queryKey = ["rewards", id] as const;
-  const query = useQuery({ queryKey, queryFn: () => readRewards(), staleTime: 30_000, refetchInterval: 60_000, retry: false });
+  const query = useQuery({
+    queryKey, queryFn: () => readRewards(), ...REWARD_AUTOMATIC_QUERY_OPTIONS,
+  });
   const state = query.data;
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<number | null>(null);
@@ -50,17 +53,17 @@ function RewardsPage() {
       setResult(null);
       setFrozen(null);
       setSpinning(true);
-      return { before: client.getQueryData<RewardView>(queryKey) };
     },
-    onSuccess: (next, _v, ctx) => {
+    onSuccess: (next) => {
       // Server state commits immediately, independent of the animation.
       client.setQueryData(queryKey, next);
-      const before = ctx?.before;
       const prize = next.history[0]?.prize ?? 0;
-      const slots = before?.cycleRewards ?? next.cycleRewards;
-      const pos = Math.min(Math.max(before?.spinPosition ?? 0, 0), 2);
+      // Deposit verification may have just upgraded the tier or opened a new grant.
+      // Animate the actual committed award, never the stale pre-request slots.
+      const slots = next.cycleRewards;
+      const pos = Math.min(Math.max(next.spinPosition - 1, 0), 2);
       const index = slots[pos] === prize ? pos : Math.max(slots.indexOf(prize), 0);
-      setFrozen({ slots, used: pos, index });
+      setFrozen({ slots, used: pos, index, snapshotKey: rewardPresentationKey(id, next) });
       setRotation(rotationForSlot(rotationRef.current, index, slots.length, reduced ? 0 : 4));
       timer.current = window.setTimeout(() => {
         setResult(prize);
@@ -93,18 +96,33 @@ function RewardsPage() {
 
   const cycle = state?.cycleNumber ?? 1;
   const terminal = cycle >= 3;
-  const slots = frozen?.slots ?? state?.cycleRewards ?? SCHEME[0];
-  const used = frozen ? frozen.used : (state?.spinPosition ?? 0);
-  const highlight = frozen ? frozen.index : null;
-  const error = query.isError || mutation.isError || !!state?.checkUnavailable;
   const busy = spinning || mutation.isPending;
+  const shownFrozen = frozen && (busy || (state && frozen.snapshotKey === rewardPresentationKey(id, state))) ? frozen : null;
+  const slots = shownFrozen?.slots ?? state?.cycleRewards ?? SCHEME[0];
+  const used = shownFrozen ? shownFrozen.used : (state?.spinPosition ?? 0);
+  const highlight = shownFrozen ? shownFrozen.index : null;
+  const error = query.isError || mutation.isError || !!state?.checkUnavailable;
   const canSpin = !!state?.canSpin && !query.isError && !busy;
 
   useEffect(() => {
-    if (!state || busy || frozen) return;
+    if (busy || !frozen) return;
+    if (!state || frozen.snapshotKey !== rewardPresentationKey(id, state)) {
+      setFrozen(null);
+      setResult(null);
+    }
+  }, [state, id, busy, frozen]);
+
+  useEffect(() => {
+    if (mutation.isError && query.isSuccess && query.dataUpdatedAt >= mutation.submittedAt) {
+      mutation.reset();
+    }
+  }, [mutation.isError, mutation.submittedAt, mutation.reset, query.isSuccess, query.dataUpdatedAt]);
+
+  useEffect(() => {
+    if (!state || busy || shownFrozen) return;
     // Reopening or refreshing must show the last used sector, not a boundary.
     setRotation(rotationForSlot(0, Math.max(0, state.spinPosition - 1), 3, 0));
-  }, [state?.spinPosition, state?.cycleNumber, busy, frozen]);
+  }, [state?.spinPosition, state?.cycleNumber, busy, shownFrozen]);
 
   const reason = !state
     ? t("rewards.checking")
@@ -150,6 +168,7 @@ function RewardsPage() {
       <section className="panel rise rise-2 p-5" aria-busy={busy}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span data-testid="text-reward-cycle" className="rounded-full bg-blue/10 px-3 py-1 font-semibold text-blue-soft">{t("rewards.currentPeriod", { n: cycle })}</span>
+          {state ? <span data-testid="text-reward-multiplier" className="rounded-full border border-blue-soft/30 bg-blue/10 px-3 py-1 font-bold text-blue-soft">{t("rewards.multiplier", { n: state.multiplier })}</span> : null}
         </div>
         <RewardWheel
           slots={slots}
@@ -193,6 +212,9 @@ function RewardsPage() {
       <section className="panel rise rise-4 space-y-3 p-5" data-testid="status-reward-access">
         <h2 className="font-bold text-fg">{t("rewards.accessTitle")}</h2>
         <p className="text-sm leading-relaxed text-muted">{t("rewards.rules")}</p>
+        {!error ? <p role="status" aria-live="polite" data-testid="status-reward-auto-open" className="text-sm text-blue-soft">
+          {state?.active ? t("rewards.autoOpened") : t("rewards.waitingAuto")}
+        </p> : null}
         {state ? (
           <div className="space-y-1 rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
             <p>{t("rewards.confirmedDeposits", { amount: format(state.recentRub) })}</p>
@@ -206,7 +228,7 @@ function RewardsPage() {
         ) : query.isPending ? (
           <div className="h-16 animate-pulse rounded-xl bg-white/5 motion-reduce:animate-none" role="status" aria-label={t("rewards.checking")} />
         ) : null}
-        <button
+        {error ? <button
           type="button"
           data-testid="button-refresh-rewards"
           className="btn-ghost text-sm text-blue-soft disabled:opacity-50"
@@ -214,7 +236,7 @@ function RewardsPage() {
           onClick={() => { mutation.reset(); setFrozen(null); setResult(null); void query.refetch(); }}
         >
           {query.isFetching ? t("rewards.checking") : t("rewards.refresh")}
-        </button>
+        </button> : null}
         <p className="text-xs leading-relaxed text-dim">{t("rewards.trackingNote")}</p>
         <p className="text-sm leading-relaxed text-muted">{t("rewards.autoChecks")}</p>
       </section>

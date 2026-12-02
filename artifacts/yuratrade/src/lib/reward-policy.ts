@@ -32,6 +32,22 @@ export function fixedRewardSchedule(cycle: number): readonly [number, number, nu
   return [0, 0, 0];
 }
 
+export function rewardMultiplier(recentRubKopecks: number): 1 | 4 | 10 {
+  return recentRubKopecks >= 5_000_000 ? 10 : recentRubKopecks >= 2_000_000 ? 4 : 1;
+}
+
+function recentDeposits(account: RewardAccount, now: number): number {
+  return account.deposits.filter(deposit => deposit.from > now - REWARD_ACCESS_MS)
+    .reduce((sum, deposit) => sum + deposit.rubKopecks, 0);
+}
+
+function currentMultiplier(account: RewardAccount, now: number): 1 | 4 | 10 {
+  const recent = rewardMultiplier(recentDeposits(account, now));
+  // A higher tier applies to future awards; it never resets the existing grant.
+  const stored = account.access && account.access.until > now ? account.access.multiplier : 1;
+  return Math.max(stored, recent) as 1 | 4 | 10;
+}
+
 export function rewardCycleFor(account: RewardAccount): number {
   // Existing active/expired grants retain their used slots; no balances reset.
   return account.rewardCycle ?? (account.access ? 1 : 0);
@@ -80,7 +96,6 @@ export function observeRewardSnapshot(
       access: null, points: 0, lastSpinAt: null, history: [],
     };
   account.rewardCycle = previous ? rewardCycleFor(previous) : 0;
-  if (account.access) account.access.multiplier = 1;
   const delta = snapshot.totalUsdCents - account.totalUsdCents;
   const from = previous
     ? previous.totalUsdCents === 0 && snapshot.firstDepositEarliest !== null
@@ -102,10 +117,13 @@ export function observeRewardSnapshot(
   const unusedRub = unused.reduce((sum, deposit) => sum + deposit.rubKopecks, 0);
   if ((!account.access || account.access.until <= now) && recentRub >= 500_000 && unusedRub >= 500_000) {
     const newestLowerBound = Math.max(...unused.map((deposit) => deposit.from));
-    account.access = { until: newestLowerBound + REWARD_ACCESS_MS, multiplier: 1, spins: 0 };
+    account.access = { until: newestLowerBound + REWARD_ACCESS_MS, multiplier: rewardMultiplier(recentRub), spins: 0 };
     // Three is a terminal stage: all later grants remain zero, even after long gaps.
     account.rewardCycle = Math.min(3, account.rewardCycle + 1);
     account.consumedUsdCents = snapshot.totalUsdCents;
+  }
+  if (account.access && account.access.until > now) {
+    account.access.multiplier = currentMultiplier(account, now);
   }
   return account;
 }
@@ -114,35 +132,39 @@ export function rewardAvailability(account: RewardAccount, now: number) {
   const active = !!account.access && account.access.until > now;
   const nextSpinAt = account.lastSpinAt === null ? null : account.lastSpinAt + REWARD_DAY_MS;
   const cycleNumber = Math.max(1, rewardCycleFor(account));
-  const cycleRewards = fixedRewardSchedule(cycleNumber);
+  const multiplier = currentMultiplier(account, now);
+  const base = fixedRewardSchedule(cycleNumber);
+  const cycleRewards = [base[0] * multiplier, base[1] * multiplier, base[2] * multiplier] as const;
   return {
     active,
     canSpin: active && account.access!.spins < 3 && (nextSpinAt === null || nextSpinAt <= now),
     nextSpinAt,
     accessUntil: account.access?.until ?? null,
-    multiplier: 1,
+    multiplier,
     cycleNumber,
     cycleRewards,
     spinPosition: Math.min(3, account.access?.spins ?? 0),
     nextPrize: active && account.access!.spins < 3 ? cycleRewards[account.access!.spins] : null,
     remainingSpins: active ? Math.max(0, 3 - account.access!.spins) : 0,
-    recentRub: account.deposits.filter((deposit) => deposit.from > now - REWARD_ACCESS_MS)
-      .reduce((sum, deposit) => sum + deposit.rubKopecks, 0) / 100,
+    recentRub: recentDeposits(account, now) / 100,
   };
 }
 
 export function awardRewardSpin(account: RewardAccount, now: number): RewardAccount {
-  if (!rewardAvailability(account, now).canSpin || !account.access) throw new Error("Spin not available");
+  const availability = rewardAvailability(account, now);
+  if (!availability.canSpin || !account.access) throw new Error("Spin not available");
   const cycle = Math.max(1, rewardCycleFor(account));
-  const prize = fixedRewardSchedule(cycle)[account.access.spins];
-  if (prize === undefined) throw new Error("Invalid spin position");
+  const basePrize = fixedRewardSchedule(cycle)[account.access.spins];
+  if (basePrize === undefined) throw new Error("Invalid spin position");
+  const multiplier = availability.multiplier;
+  const prize = basePrize * multiplier;
   if (!Number.isSafeInteger(account.points + prize)) throw new Error("Invalid points balance");
   return {
     ...account,
     rewardCycle: cycle,
-    access: { ...account.access, multiplier: 1, spins: account.access.spins + 1 },
+    access: { ...account.access, multiplier, spins: account.access.spins + 1 },
     points: account.points + prize,
     lastSpinAt: now,
-    history: [{ at: now, basePrize: prize, prize, multiplier: 1 }, ...account.history].slice(0, 10),
+    history: [{ at: now, basePrize, prize, multiplier }, ...account.history].slice(0, 10),
   };
 }

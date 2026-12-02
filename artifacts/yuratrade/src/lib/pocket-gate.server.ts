@@ -15,6 +15,12 @@ import {
   MAINTENANCE_MESSAGE,
 } from "./maintenance-policy.ts";
 import { isAdminId } from "./pocket-admin.ts";
+import { createPartnerApiBackoff } from "./partner-api-backoff.ts";
+
+const partnerRateState = globalThis as typeof globalThis & {
+  __primePartnerBackoff?: ReturnType<typeof createPartnerApiBackoff>;
+};
+const partnerBackoff = partnerRateState.__primePartnerBackoff ??= createPartnerApiBackoff();
 
 const PARTNER_ID = "857649";
 const MAX_ATTEMPTS_PER_WINDOW = 5;
@@ -125,6 +131,7 @@ export async function readPartnerStatus(pocketOptionId: string, requireRewardSyn
     console.error("[pocket-partner-api] disabled");
     throw new Error("External APIs are disabled.");
   }
+  partnerBackoff.assertReady();
   const apiKey = process.env.POCKET_OPTION_PARTNER_API_KEY?.trim();
   if (!apiKey) {
     console.error("[pocket-partner-api] missing_configuration");
@@ -161,6 +168,9 @@ export async function readPartnerStatus(pocketOptionId: string, requireRewardSyn
     }
     if (!response.ok) {
       console.error("[pocket-partner-api] http_error", { status: response.status });
+      if (response.status === 429) {
+        throw partnerBackoff.rateLimited(response.headers.get("retry-after"));
+      }
       throw new Error("Partner API request failed.");
     }
 

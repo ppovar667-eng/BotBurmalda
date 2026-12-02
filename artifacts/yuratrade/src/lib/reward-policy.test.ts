@@ -40,16 +40,18 @@ test("recent first-deposit date permits initial access, old/unknown/future dates
   assert.equal(rewardAvailability(account, now).active, true);
 });
 
-test("new deposits aggregate within three days, but larger deposits do not multiply awards", () => {
+test("new deposits aggregate within three days and apply inclusive ×1, ×4 and ×10 tiers", () => {
   assert.equal(eligible(4999).access, null);
-  for (const amount of [5000, 20000, 50000]) {
+  for (const [amount, multiplier] of [[5000, 1], [19999, 1], [20000, 4], [49999, 4], [50000, 10], [125000, 10]]) {
     const account = eligible(amount);
-    assert.equal(account.access?.multiplier, 1);
+    assert.equal(account.access?.multiplier, multiplier);
     assert.equal(account.rewardCycle, 1);
     assert.equal(account.access?.until, now + REWARD_ACCESS_MS);
     const spun = awardRewardSpin(account, now + 1000);
-    assert.equal(spun.points, 500);
-    assert.equal(spun.history[0].multiplier, 1);
+    assert.deepEqual(rewardAvailability(account, now + 1000).cycleRewards, [500 * multiplier, 0, 100 * multiplier]);
+    assert.equal(spun.points, 500 * multiplier);
+    assert.equal(spun.history[0].basePrize, 500);
+    assert.equal(spun.history[0].multiplier, multiplier);
   }
   let account = observeRewardSnapshot(baseline(),
     { totalUsdCents: 102_000, firstDepositEarliest: null }, 100, now + 1000);
@@ -91,16 +93,23 @@ test("access does not extend or renew on recheck without a NEW qualifying deposi
   assert.equal(account.rewardCycle, 2);
 });
 
-test("larger top-ups do not reset cooldown, expiry, spin count or increase prizes", () => {
+test("larger top-ups upgrade only future prizes without resetting cooldown, expiry or used slots", () => {
   const spun = awardRewardSpin(eligible(), now + 1000);
   const upgraded = observeRewardSnapshot(spun,
     { totalUsdCents: 120_000, firstDepositEarliest: null }, 100, now + 2000);
-  assert.equal(upgraded.access?.multiplier, 1);
+  assert.equal(upgraded.access?.multiplier, 4);
   assert.equal(upgraded.rewardCycle, 1);
   assert.equal(upgraded.access?.until, spun.access?.until);
   assert.equal(upgraded.access?.spins, 1);
   assert.equal(upgraded.lastSpinAt, spun.lastSpinAt);
   assert.equal(rewardAvailability(upgraded, now + 2000).canSpin, false);
+  assert.equal(upgraded.points, 500);
+  assert.equal(upgraded.history[0].prize, 500);
+  const second = awardRewardSpin(upgraded, now + REWARD_DAY_MS + 1000);
+  const third = awardRewardSpin(second, now + 2 * REWARD_DAY_MS + 1000);
+  assert.equal(second.history[0].prize, 0);
+  assert.equal(third.history[0].prize, 400);
+  assert.equal(third.points, 900);
 });
 
 test("first two cycles pay 600 plus 100 coins; all later top-ups award zero after history truncation", () => {
@@ -151,13 +160,57 @@ test("legacy balances, history and used slots survive without restoring a first-
   legacy.access!.multiplier = 10;
   legacy.lastSpinAt = now + 1000;
   legacy.history = [{ at: now + 1000, basePrize: 5000, prize: 50_000, multiplier: 10 }];
-  assert.equal(rewardAvailability(legacy, now + REWARD_DAY_MS + 1000).multiplier, 1);
+  assert.equal(rewardAvailability(legacy, now + REWARD_DAY_MS + 1000).multiplier, 10);
   const spun = awardRewardSpin(legacy, now + REWARD_DAY_MS + 1000);
   assert.equal(spun.points, 50_000);
   assert.equal(spun.history[0].prize, 0);
   assert.deepEqual(spun.history[1], legacy.history[0]);
   assert.equal(spun.rewardCycle, 1);
-  assert.equal(spun.access!.multiplier, 1);
+  assert.equal(spun.access!.multiplier, 10);
+});
+
+test("cached accounts created under the old ×1 policy get the correct tier before awarding", () => {
+  const account = eligible(20000);
+  account.access!.multiplier = 1;
+  assert.equal(rewardAvailability(account, now + 1000).multiplier, 4);
+  const spun = awardRewardSpin(account, now + 1000);
+  assert.equal(spun.history[0].prize, 2000);
+  assert.equal(spun.access!.multiplier, 4);
+});
+
+test("an expired high tier does not carry into a later 5,000-ruble grant", () => {
+  let account = awardRewardSpin(eligible(50000), now + 1000);
+  account = observeRewardSnapshot(account,
+    { totalUsdCents: account.totalUsdCents, firstDepositEarliest: null }, 100, now + REWARD_ACCESS_MS);
+  assert.equal(rewardAvailability(account, now + REWARD_ACCESS_MS).active, false);
+  account = observeRewardSnapshot(account,
+    { totalUsdCents: account.totalUsdCents + 5000, firstDepositEarliest: null }, 100, now + REWARD_ACCESS_MS + 1000);
+  assert.equal(account.rewardCycle, 2);
+  assert.equal(account.access!.multiplier, 1);
+  const spun = awardRewardSpin(account, now + REWARD_ACCESS_MS + 1000);
+  assert.equal(spun.history[0].prize, 100);
+  assert.equal(spun.points, 5100);
+});
+
+test("multipliers scale the fixed base schedule and do not create prizes in terminal periods", () => {
+  for (const [amount, multiplier] of [[20000, 4], [50000, 10]]) {
+    let account = eligible(amount);
+    for (let cycle = 0; cycle < 4; cycle++) {
+      const start = now + cycle * REWARD_ACCESS_MS;
+      if (cycle) {
+        account = observeRewardSnapshot(account,
+          { totalUsdCents: account.totalUsdCents, firstDepositEarliest: null }, 100, start);
+        account = observeRewardSnapshot(account,
+          { totalUsdCents: account.totalUsdCents + amount, firstDepositEarliest: null }, 100, start + 1000);
+      }
+      for (let slot = 0; slot < 3; slot++) {
+        account = awardRewardSpin(account, start + slot * REWARD_DAY_MS + 1000);
+        assert.equal(account.history[0].basePrize, fixedRewardSchedule(cycle + 1)[slot]);
+        assert.equal(account.history[0].prize, fixedRewardSchedule(cycle + 1)[slot] * multiplier);
+      }
+    }
+    assert.equal(account.points, 700 * multiplier);
+  }
 });
 
 test("sparse observations cannot fabricate a deposit inside the last three days", () => {

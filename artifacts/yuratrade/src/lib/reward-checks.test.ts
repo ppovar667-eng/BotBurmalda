@@ -103,5 +103,17 @@ test("background checks establish a baseline, detect new deposits, and never iss
     assert.equal(state.deposits.length, 1);
     assert.equal(state.points, 0);
     assert.equal(state.rewardCycle, 1);
+    const expires = state.access!.until;
+    for (const [extra, multiplier] of [[15000, 4], [30000, 10]]) {
+      clock += REWARD_CHECK_INTERVAL_MS;
+      total += extra;
+      await runRewardDepositChecks(check, { sql, now: () => clock });
+      state = (await loadRewardAccount(id, sql))!.state;
+      assert.equal(state.access!.multiplier, multiplier);
+      assert.equal(state.access!.until, expires);
+      assert.equal(state.rewardCycle, 1);
+      assert.equal(state.points, 0);
+      assert.equal(state.history.length, 0); // Automatic checks never spin or award.
+    }
   } finally { await db.close(); }
 });
