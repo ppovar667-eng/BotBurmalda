@@ -10,6 +10,11 @@ import { readTierGrant } from "./tier-grants.server";
 import type { PocketGateState, PocketGateVerification } from "./pocket-gate";
 import type { TelegramLocale } from "./telegram-bot";
 import { externalApisDisabled } from "./external-api-control.server.ts";
+import {
+  maintenanceActive, maintenanceBlocked, maintenanceForTelegramUser,
+  MAINTENANCE_MESSAGE,
+} from "./maintenance-policy.ts";
+import { isAdminId } from "./pocket-admin.ts";
 
 const PARTNER_ID = "857649";
 const MAX_ATTEMPTS_PER_WINDOW = 5;
@@ -50,6 +55,17 @@ async function readBindingByTelegram(telegramUserId: string) {
   return rows[0]?.pocket_option_id ?? null;
 }
 
+export async function readBotAvailabilityForTelegram(initData: string) {
+  assertSameSiteRequest();
+  return maintenanceForTelegramUser(validateTelegramInitData(initData), readBindingByTelegram);
+}
+
+/** Only webhook code calls this with Telegram's authenticated sender ID. */
+export async function telegramMaintenanceBlocked(telegramUserId: string, claimedId?: string) {
+  if (!maintenanceActive() || isAdminId(claimedId ?? null)) return false;
+  return !(await maintenanceForTelegramUser(telegramUserId, readBindingByTelegram)).allowed;
+}
+
 export async function getPocketGateStateForTelegram(
   initData: string,
 ): Promise<PocketGateState> {
@@ -60,6 +76,7 @@ export async function getPocketGateStateForTelegram(
   try {
     const pocketId = await readBindingByTelegram(telegramUserId);
     if (!pocketId) return { status: "unverified" };
+    if (maintenanceBlocked(pocketId)) return { status: "maintenance" };
     const adminBypass = telegramAdminBypassForPocketId(pocketId);
     if (adminBypass) return adminBypass;
     const partnerStatus = await readPartnerStatus(pocketId);
@@ -184,6 +201,7 @@ async function verifyPocketAccountForTelegramIdentity(
   telegramUserId: string,
 ): Promise<PocketGateVerification> {
   if (!isValidPocketOptionId(pocketOptionId)) return { status: "invalid_id" };
+  if (maintenanceBlocked(pocketOptionId)) return { status: "maintenance" };
 
   let stage = "database";
   try {
@@ -367,5 +385,6 @@ export async function requireVerifiedPocketAccess(
   if (!telegramUserId) throw new Error("Telegram Mini App authentication is invalid or expired.");
   const pocketOptionId = await readBindingByTelegram(telegramUserId);
   if (!pocketOptionId) throw new Error("Pocket Option access has not been verified.");
+  if (maintenanceBlocked(pocketOptionId)) throw new Error(MAINTENANCE_MESSAGE);
   return { telegramUserId, pocketOptionId };
 }

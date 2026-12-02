@@ -12,6 +12,7 @@ const resultKeys = {
   telegram_required: "gate.result.telegramRequired",
   rate_limited: "gate.result.rateLimited",
   check_unavailable: "gate.result.unavailable",
+  maintenance: "maintenance.body",
 } as const;
 type ResultKey = (typeof resultKeys)[keyof typeof resultKeys] | "gate.error" | "";
 

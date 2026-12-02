@@ -4,6 +4,7 @@ import {
   saveTelegramLocale,
   verifyLinkedPocketAccountForTelegramUser,
   verifyPocketAccountForTelegramUser,
+  telegramMaintenanceBlocked,
 } from "./pocket-gate.server";
 import {
   ALREADY_REGISTERED_CALLBACK_DATA,
@@ -23,6 +24,8 @@ import {
   type TelegramLocale,
 } from "./telegram-bot";
 import { externalApisDisabled } from "./external-api-control.server.ts";
+import { isAdminId } from "./pocket-admin.ts";
+import { maintenanceActive, maintenanceNotice } from "./maintenance-policy.ts";
 
 type TelegramChat = {
   id?: number | string;
@@ -148,10 +151,6 @@ function isValidChatId(value: unknown): value is number | string {
 
 async function handleCallbackQuery(callback: TelegramCallbackQuery): Promise<void> {
   if (typeof callback.id !== "string") return;
-  await telegramRequest("answerCallbackQuery", {
-    callback_query_id: callback.id,
-  });
-
   const chat = callback.message?.chat;
   const telegramUserId = callback.from?.id;
   if (
@@ -160,6 +159,17 @@ async function handleCallbackQuery(callback: TelegramCallbackQuery): Promise<voi
     typeof telegramUserId !== "number" ||
     !Number.isSafeInteger(telegramUserId)
   ) {
+    await telegramRequest("answerCallbackQuery", { callback_query_id: callback.id });
+    return;
+  }
+
+  const blocked = await telegramMaintenanceBlocked(String(telegramUserId));
+  await telegramRequest("answerCallbackQuery", {
+    callback_query_id: callback.id,
+    ...(blocked ? { text: maintenanceNotice(callback.from?.language_code), show_alert: true } : {}),
+  });
+  if (blocked) {
+    await sendTelegramMessage(chat.id, maintenanceNotice(callback.from?.language_code));
     return;
   }
 
@@ -226,6 +236,14 @@ async function handleCallbackQuery(callback: TelegramCallbackQuery): Promise<voi
 async function handleMessage(message: TelegramMessage): Promise<void> {
   const chat = message.chat;
   if (chat?.type !== "private" || !isValidChatId(chat.id)) return;
+  const sender = message.from?.id;
+  if (typeof sender !== "number" || !Number.isSafeInteger(sender)) return;
+  const claimedId = typeof message.text === "string" ? message.text.trim() : "";
+  const adminClaim = maintenanceActive() && isAdminId(claimedId);
+  if (await telegramMaintenanceBlocked(String(sender), adminClaim ? claimedId : undefined)) {
+    await sendTelegramMessage(chat.id, maintenanceNotice(message.from?.language_code));
+    return;
+  }
 
   if (isTelegramStartCommand(message.text)) {
     const telegramUserId = message.from?.id;
@@ -258,7 +276,7 @@ async function handleMessage(message: TelegramMessage): Promise<void> {
   }
 
   if (
-    !isTelegramPocketIdPromptReply(message.reply_to_message) ||
+    (!adminClaim && !isTelegramPocketIdPromptReply(message.reply_to_message)) ||
     typeof message.text !== "string" ||
     typeof message.from?.id !== "number" ||
     !Number.isSafeInteger(message.from.id)

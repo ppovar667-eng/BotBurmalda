@@ -1,5 +1,6 @@
 import { levelForBalance, levels } from "./levels.ts";
 import { isAdminId } from "./pocket-admin.ts";
+import { maintenanceNotice } from "./maintenance-policy.ts";
 import { POCKET_OPTION_REFERRAL_URL } from "./pocket-gate-config.ts";
 import type { PocketGateVerification } from "./pocket-gate.ts";
 
@@ -249,6 +250,7 @@ export function formatTelegramVerificationReply(
       telegram_required: copy.unavailable,
       rate_limited: copy.rateLimited,
       check_unavailable: copy.unavailable,
+      maintenance: maintenanceNotice(locale),
     };
     return {
       text: responses[result.status],

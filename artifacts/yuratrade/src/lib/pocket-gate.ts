@@ -12,7 +12,8 @@ export type PocketGateVerification =
         | "telegram_required"
         | "rate_limited"
         | "check_unavailable";
-    };
+    }
+  | { status: "maintenance" };
 
 export type PocketGateState =
   | { status: "verified"; pocketId: string; depositAmount: number; tierGrantId?: TierId | null }
@@ -22,7 +23,8 @@ export type PocketGateState =
         | "deposit_required"
         | "telegram_required"
         | "check_unavailable";
-    };
+    }
+  | { status: "maintenance" };
 
 const readInitData = (input: { initData?: unknown } | undefined) =>
   typeof input?.initData === "string" && input.initData.length <= 10_000

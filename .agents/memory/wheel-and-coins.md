@@ -28,3 +28,9 @@ For USD-denominated provider aggregates, use the official CBR USD/RUB rate at co
 **Why:** provider dates are incomplete, arbitrary ruble conversions would misclassify deposit thresholds, and a new device or repeated check must not create additional awards.
 
 **How to apply:** keep eligibility and awards server-authoritative; leave old browser-only game points separate rather than importing an untrusted balance. Do not extend access past the conservative three-day window merely because the user checks again.
+
+Maintenance requested while adjusting this wheel is temporary, not a daily restriction. Preserve administrator access and interpret the agreed end time in Kyiv time.
+
+**Why:** the user explicitly corrected the interpretation of 21:00–01:00 as an everyday schedule.
+
+**How to apply:** use a single absolute end instant for the agreed maintenance window; do not silently repeat it on following days.

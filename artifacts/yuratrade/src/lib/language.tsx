@@ -12,6 +12,17 @@ const copy = {
   "nav.learn": ["Обучение", "Навчання", "Learn"],
   "nav.profile": ["Профиль", "Профіль", "Profile"],
   "nav.rewards": ["Колесо", "Колесо", "Rewards"],
+  "maintenance.title": ["Технические работы", "Технічні роботи", "Maintenance"],
+  "maintenance.body": [
+    "До 01:00 3 декабря по Киеву бот временно доступен только администраторам. После окончания работ обычный доступ восстановится автоматически.",
+    "До 01:00 3 грудня за Києвом бот тимчасово доступний лише адміністраторам. Після завершення робіт звичайний доступ відновиться автоматично.",
+    "Until 01:00 on December 3, Kyiv time, the bot is available to administrators only. Regular access will resume automatically.",
+  ],
+  "maintenance.once": ["Разовые работы, не ежедневное расписание.", "Разові роботи, не щоденний розклад.", "A one-time window, not a daily schedule."],
+  "maintenance.admin": ["Войти с админ-доступом", "Увійти з адмін-доступом", "Administrator access"],
+  "maintenance.retry": ["Проверить доступ", "Перевірити доступ", "Check access"],
+  "maintenance.back": ["Назад", "Назад", "Back"],
+  "maintenance.checkFailed": ["Не удалось проверить доступ. Попробуйте ещё раз.", "Не вдалося перевірити доступ. Спробуйте ще раз.", "Could not check access. Please try again."],
   "rewards.club": ["Бонусная программа", "Бонусна програма", "Bonus program"],
   "rewards.title": ["Колесо бонусов", "Колесо бонусів", "Bonus wheel"],
   "rewards.intro": [

@@ -5,6 +5,7 @@ import { Gate } from "@/components/gate";
 import { Shell } from "@/components/shell";
 import { PocketProvider, usePocket } from "@/lib/pocket";
 import { LanguageProvider, useLanguage } from "@/lib/language";
+import { MaintenanceBoundary } from "@/components/maintenance-boundary";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
@@ -48,6 +49,10 @@ export const Route = createRootRoute({
 });
 
 function Frame() {
+  return <MaintenanceBoundary><AccessFrame /></MaintenanceBoundary>;
+}
+
+function AccessFrame() {
   const { ready, id } = usePocket();
   const { t } = useLanguage();
   if (!ready) {
