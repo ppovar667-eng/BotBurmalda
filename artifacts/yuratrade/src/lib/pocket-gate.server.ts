@@ -103,7 +103,7 @@ async function incrementAttemptCount(telegramUserId: string): Promise<number> {
   return Number(rows[0]?.attempt_count ?? 0);
 }
 
-async function readPartnerStatus(pocketOptionId: string) {
+export async function readPartnerStatus(pocketOptionId: string, requireRewardSync = false) {
   if (externalApisDisabled()) {
     console.error("[pocket-partner-api] disabled");
     throw new Error("External APIs are disabled.");
@@ -115,6 +115,7 @@ async function readPartnerStatus(pocketOptionId: string) {
   }
 
   const controller = new AbortController();
+  const sampledAt = Date.now();
   const timeout = setTimeout(() => controller.abort(), PARTNER_REQUEST_TIMEOUT_MS);
   try {
     let response: Response;
@@ -155,6 +156,16 @@ async function readPartnerStatus(pocketOptionId: string) {
     }
     try {
       const partnerStatus = parsePocketPartnerStatus(payload, pocketOptionId);
+      if (partnerStatus.registered) {
+        try {
+          const { observePartnerRewards } = await import("./rewards-store.server");
+          await observePartnerRewards(pocketOptionId, payload, sampledAt);
+        } catch {
+          // Reward outages must not block the existing signal-access flow.
+          if (requireRewardSync) throw new Error("Reward deposit sync unavailable");
+          console.warn("[rewards] deposit_observation_unavailable");
+        }
+      }
       if (partnerStatus.hasDeposit && partnerStatus.depositAmount === null) {
         console.error("[pocket-partner-api] balance_missing");
       }

@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFile } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
+import type { Sql } from "./db.ts";
+import { awardRewardSpin, REWARD_ACCESS_MS } from "./reward-policy.ts";
+import { changeRewardAccount, loadRewardAccount, saveRewardObservation } from "./rewards-store.server.ts";
+
+test("reward persistence atomically rejects parallel double spins and isolates accounts", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(await readFile(new URL("../../migrations/0006_reward_accounts.sql", import.meta.url), "utf8"));
+    const sql = Object.assign(
+      async () => { throw new Error("Tagged SQL not used in this test"); },
+      { query: async <T>(query: string, values?: unknown[]) => (await db.query<T>(query, values)).rows },
+    ) as Sql;
+    const now = Date.UTC(2026, 11, 2, 12);
+    const id = "123456789";
+    await saveRewardObservation(id, { totalUsdCents: 100_000, firstDepositEarliest: null }, 100, now, sql);
+    await Promise.all(Array.from({ length: 4 }, () =>
+      saveRewardObservation(id, { totalUsdCents: 105_000, firstDepositEarliest: null }, 100, now + 1000, sql)));
+    const initial = (await loadRewardAccount(id, sql))!.state;
+    assert.equal(initial.deposits.length, 1);
+    assert.equal(initial.access?.until, now + REWARD_ACCESS_MS);
+    const results = await Promise.allSettled(Array.from({ length: 6 }, () =>
+      changeRewardAccount(id, (previous) => awardRewardSpin(previous!, 500, now + 2000), sql)));
+    assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+    const reloaded = (await loadRewardAccount(id, sql))!.state;
+    assert.equal(reloaded.points, 500);
+    assert.equal(reloaded.history.length, 1);
+    assert.equal(reloaded.access?.spins, 1);
+    assert.equal(await loadRewardAccount("987654321", sql), null);
+  } finally {
+    await db.close();
+  }
+});

@@ -15,4 +15,10 @@ The existing partner user-info endpoint returned HTTP 200 during inspection but 
 
 **Why:** lifetime totals cannot prove the amount deposited in the last three days.
 
-**How to apply:** obtain documented deposit history or an explicitly approved administrator confirmation flow; do not invent history from the aggregate totals.
+**How to apply:** do not invent history from aggregate totals. The user said no documentation is available and asked to proceed without it. The chosen constrained implementation records increases between server observations, using the earlier observation as the conservative lower time bound. Historical totals establish a baseline only; a recent first-deposit date may establish a conservative initial window. Sparse observations can therefore shorten or deny eligibility rather than grant access on unproven dates. Explain this limitation; do not describe the observation log as an exact provider transaction history.
+
+For USD-denominated provider aggregates, use the official CBR USD/RUB rate at confirmation, not the fixed customer-facing tariff amounts as an exchange rate. Interpret one spin per day as at least 24 hours between spins across devices, with at most three spins per access grant. Rechecking or upgrading a multiplier must not reset that cooldown; consumed deposit evidence cannot renew access without new qualifying top-ups.
+
+**Why:** provider dates are incomplete, arbitrary ruble conversions would misclassify deposit thresholds, and a new device or repeated check must not create additional awards.
+
+**How to apply:** keep eligibility and awards server-authoritative; leave old browser-only game points separate rather than importing an untrusted balance. Do not extend access past the conservative three-day window merely because the user checks again.
