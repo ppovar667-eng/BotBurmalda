@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import type { Sql } from "./db.ts";
-import { awardRewardSpin, REWARD_ACCESS_MS } from "./reward-policy.ts";
+import { awardRewardSpin, REWARD_ACCESS_MS, REWARD_DAY_MS } from "./reward-policy.ts";
 import { changeRewardAccount, loadRewardAccount, saveRewardObservation } from "./rewards-store.server.ts";
 
 test("reward persistence atomically rejects parallel double spins and isolates accounts", async () => {
@@ -23,12 +23,27 @@ test("reward persistence atomically rejects parallel double spins and isolates a
     assert.equal(initial.deposits.length, 1);
     assert.equal(initial.access?.until, now + REWARD_ACCESS_MS);
     const results = await Promise.allSettled(Array.from({ length: 6 }, () =>
-      changeRewardAccount(id, (previous) => awardRewardSpin(previous!, 500, now + 2000), sql)));
+      changeRewardAccount(id, (previous) => awardRewardSpin(previous!, now + 2000), sql)));
     assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
     const reloaded = (await loadRewardAccount(id, sql))!.state;
     assert.equal(reloaded.points, 500);
     assert.equal(reloaded.history.length, 1);
     assert.equal(reloaded.access?.spins, 1);
+    assert.equal(reloaded.rewardCycle, 1);
+    const second = await changeRewardAccount(id,
+      (previous) => awardRewardSpin(previous!, now + REWARD_DAY_MS + 2000), sql);
+    assert.equal(second.points, 500);
+    assert.equal(second.history[0].prize, 0);
+    const third = await changeRewardAccount(id,
+      (previous) => awardRewardSpin(previous!, now + 2 * REWARD_DAY_MS + 2000), sql);
+    assert.equal(third.points, 600);
+    await saveRewardObservation(id, { totalUsdCents: 105_000, firstDepositEarliest: null }, 100, now + REWARD_ACCESS_MS, sql);
+    await saveRewardObservation(id, { totalUsdCents: 110_000, firstDepositEarliest: null }, 100, now + REWARD_ACCESS_MS + 1000, sql);
+    const renewed = await changeRewardAccount(id,
+      (previous) => awardRewardSpin(previous!, now + REWARD_ACCESS_MS + 2000), sql);
+    assert.equal(renewed.points, 700);
+    assert.equal(renewed.rewardCycle, 2);
+    assert.equal((await loadRewardAccount(id, sql))!.state.points, 700);
     assert.equal(await loadRewardAccount("987654321", sql), null);
   } finally {
     await db.close();

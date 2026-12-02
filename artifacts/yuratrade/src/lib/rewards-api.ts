@@ -11,6 +11,10 @@ export type RewardView = {
   nextSpinAt: number | null;
   accessUntil: number | null;
   multiplier: number;
+  cycleNumber: number;
+  cycleRewards: readonly [number, number, number];
+  spinPosition: number;
+  nextPrize: number | null;
   remainingSpins: number;
   recentRub: number;
 };

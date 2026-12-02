@@ -1,7 +1,6 @@
 import { readPartnerStatus } from "./pocket-gate.server";
 import { changeRewardAccount, loadRewardAccount } from "./rewards-store.server";
 import { awardRewardSpin, rewardAvailability, type RewardAccount } from "./reward-policy.ts";
-import { pickRewardPrize } from "./rewards.ts";
 import type { RewardView } from "./rewards-api";
 
 type Identity = { telegramUserId: string; pocketOptionId: string };
@@ -33,10 +32,9 @@ export async function readRewardsForIdentity(identity: Identity): Promise<Reward
 
 export async function spinRewardsForIdentity(identity: Identity): Promise<RewardView> {
   await sync(identity);
-  const prize = pickRewardPrize();
   const account = await changeRewardAccount(identity.pocketOptionId, (previous) => {
     if (!previous) throw new Error("Reward account not found");
-    return awardRewardSpin(previous, prize, Date.now());
+    return awardRewardSpin(previous, Date.now());
   });
   return view(account);
 }

@@ -3,7 +3,13 @@ name: Wheel and coin rules
 description: User-requested wheel access and coin exchange business rules, separate from signal access.
 ---
 
-The user requested one wheel spin per day, with access to spin for three consecutive days for users whose deposits in the last three days total at least 5,000 rubles. At 20,000 rubles, use the same wheel with prizes multiplied by four; at 50,000 rubles, multiply prizes by ten. The user explicitly chose verification through the deposit-history API, not manual administrator confirmation, and a fixed three-day access grant, not a rolling eligibility check each day.
+The user requested one wheel spin per day, with access to spin for three consecutive days for users whose deposits in the last three days total at least 5,000 rubles. The user chose a fixed three-day access grant, not a rolling eligibility check each day. The latest request replaces the old random rewards and ×4/×10 multipliers with exact fixed amounts: first access period 500/0/100 coins, second period after qualifying new deposits 100/0/0, all subsequent periods zero. The user explicitly confirmed no multipliers.
+
+The user accepted a readable disclosure alongside a usable wheel. Describe the fixed schedule and maximum of 700 new coins openly; do not present fixed awards as random or imply the wheel can reach the requested 1,000-coin cash-exchange minimum by itself. Cash exchange remains unavailable unless separately implemented with an agreed payout process.
+
+**Why:** the user approved proceeding with the disclosure after the fixed schedule and unreachable exchange threshold were explained.
+
+**How to apply:** retain the existing cooldown and deposit eligibility. Track access periods persistently, not by capped history length or device storage. Do not reset existing balances or history when changing the reward scheme; existing used spin slots remain used. Missed slots do not carry into a later deposit-unlocked period.
 
 The user also requested a separate currency called «Монеты», a displayed balance, and exchange into real money at 1,000 coins = 5,000 rubles, with no exchange below 1,000 coins. Do not treat this request as permission to trust browser-stored game points as cash-redeemable balances.
 
@@ -17,7 +23,7 @@ The existing partner user-info endpoint returned HTTP 200 during inspection but 
 
 **How to apply:** do not invent history from aggregate totals. The user said no documentation is available and asked to proceed without it. The chosen constrained implementation records increases between server observations, using the earlier observation as the conservative lower time bound. Historical totals establish a baseline only; a recent first-deposit date may establish a conservative initial window. Sparse observations can therefore shorten or deny eligibility rather than grant access on unproven dates. Explain this limitation; do not describe the observation log as an exact provider transaction history.
 
-For USD-denominated provider aggregates, use the official CBR USD/RUB rate at confirmation, not the fixed customer-facing tariff amounts as an exchange rate. Interpret one spin per day as at least 24 hours between spins across devices, with at most three spins per access grant. Rechecking or upgrading a multiplier must not reset that cooldown; consumed deposit evidence cannot renew access without new qualifying top-ups.
+For USD-denominated provider aggregates, use the official CBR USD/RUB rate at confirmation, not the fixed customer-facing tariff amounts as an exchange rate. Interpret one spin per day as at least 24 hours between spins across devices, with at most three spins per access grant. Rechecking or a larger top-up must not reset that cooldown; consumed deposit evidence cannot renew access without new qualifying top-ups.
 
 **Why:** provider dates are incomplete, arbitrary ruble conversions would misclassify deposit thresholds, and a new device or repeated check must not create additional awards.
 
