@@ -14,3 +14,17 @@ mtime_ms = 1796196397851
 storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:6a850061-6848-4982-a8d2-8780072c189c/c40840d0-2191-44b0-801b-54098c543a49/651e0683-192d-4fe0-aa33-3bed456dbf93"
 storage_version_token = "1796196406662115"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "YHIJRvSWdt8zMGCj2vooB"
+uri = "file://generated-artifacts/prime-bot-bonus-wheel.zip"
+type = "unspecified"
+title = "Папка «Колесо бонусов»"
+description = "ZIP с папкой модуля: интерфейс, анимация, серверные начисления, миграция, тесты и инструкция подключения. 19 файлов; API-ключи и пользовательские данные не включены."
+logical_id = "b380df4d-284e-4d06-b7de-b25560037fcd"
+content_hash = "sha256:9f4fbeca8edcd8d9e9e4c32341b224f807d8e9d1eeacd4d2a8f9dfb7d857311e"
+size = 49335
+mtime_ms = 1796233246673
+storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:6a850061-6848-4982-a8d2-8780072c189c/b380df4d-284e-4d06-b7de-b25560037fcd/2741a9d6-309c-4f99-9428-afa4cd883d3e"
+storage_version_token = "1796233263362773"
+content_type = "application/octet-stream"
