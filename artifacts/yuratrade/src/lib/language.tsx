@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import restoredCopy from "./language-core.json";
 
 export type Language = "ru" | "uk" | "en";
 
 const copy = {
+  ...restoredCopy,
   "language.label": ["Язык", "Мова", "Language"],
   "language.ru": ["Русский", "Російська", "Russian"],
   "language.uk": ["Українська", "Українська", "Ukrainian"],
