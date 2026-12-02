@@ -1,4 +1,5 @@
 import type { Sql } from "./db.ts";
+import { prepareAdminRewards } from "./admin-rewards.ts";
 import {
   observeRewardSnapshot,
   parseRewardSnapshot,
@@ -16,6 +17,14 @@ export async function loadRewardAccount(pocketId: string, override?: Sql) {
     "SELECT revision, state FROM pocket_reward_accounts WHERE pocket_option_id = $1", [pocketId],
   );
   return rows[0] ?? null;
+}
+
+/** No partner API, FX rate or deposit evidence is needed for an administrator. */
+export async function loadAdminRewardAccount(pocketId: string, now = Date.now(), override?: Sql) {
+  const saved = await loadRewardAccount(pocketId, override);
+  const prepared = prepareAdminRewards(pocketId, saved?.state ?? null, now);
+  if (saved && prepared === saved.state) return saved.state;
+  return changeRewardAccount(pocketId, previous => prepareAdminRewards(pocketId, previous, now), override);
 }
 
 /** Compare-and-swap: balance, spin limit, award and history commit together. */

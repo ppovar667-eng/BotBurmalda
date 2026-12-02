@@ -1,5 +1,6 @@
 export const REWARD_DAY_MS = 86_400_000;
 export const REWARD_ACCESS_MS = 3 * REWARD_DAY_MS;
+export const REWARD_COIN_CAP = 700;
 
 export type RewardDeposit = {
   rubKopecks: number;
@@ -15,6 +16,8 @@ export type RewardAccount = {
   deposits: RewardDeposit[];
   access: { until: number; multiplier: 1 | 4 | 10; spins: number } | null;
   points: number;
+  /** Lifetime earnings prevent spending or a later balance adjustment from resetting the cap. */
+  earnedCoins?: number;
   /** Persistent grant number; independent of the capped history and devices. */
   rewardCycle?: number;
   lastSpinAt: number | null;
@@ -46,6 +49,24 @@ function currentMultiplier(account: RewardAccount, now: number): 1 | 4 | 10 {
   // A higher tier applies to future awards; it never resets the existing grant.
   const stored = account.access && account.access.until > now ? account.access.multiplier : 1;
   return Math.max(stored, recent) as 1 | 4 | 10;
+}
+
+export function rewardCoinAllowance(account: RewardAccount): number {
+  return Math.max(0, REWARD_COIN_CAP - Math.max(account.points, account.earnedCoins ?? 0));
+}
+
+function cappedCycleRewards(account: RewardAccount, multiplier: number): readonly [number, number, number] {
+  const base = fixedRewardSchedule(Math.max(1, rewardCycleFor(account)));
+  const used = Math.min(3, account.access?.spins ?? 0);
+  const paid = account.history.slice(0, used).reverse();
+  let remaining = rewardCoinAllowance(account);
+  const prizes = base.map((value, index) => {
+    if (index < used) return paid[index]?.prize ?? 0;
+    const prize = Math.min(value * multiplier, remaining);
+    remaining -= prize;
+    return prize;
+  });
+  return [prizes[0], prizes[1], prizes[2]];
 }
 
 export function rewardCycleFor(account: RewardAccount): number {
@@ -133,8 +154,8 @@ export function rewardAvailability(account: RewardAccount, now: number) {
   const nextSpinAt = account.lastSpinAt === null ? null : account.lastSpinAt + REWARD_DAY_MS;
   const cycleNumber = Math.max(1, rewardCycleFor(account));
   const multiplier = currentMultiplier(account, now);
-  const base = fixedRewardSchedule(cycleNumber);
-  const cycleRewards = [base[0] * multiplier, base[1] * multiplier, base[2] * multiplier] as const;
+  const cycleRewards = cappedCycleRewards(account, multiplier);
+  const remainingCoins = rewardCoinAllowance(account);
   return {
     active,
     canSpin: active && account.access!.spins < 3 && (nextSpinAt === null || nextSpinAt <= now),
@@ -143,6 +164,9 @@ export function rewardAvailability(account: RewardAccount, now: number) {
     multiplier,
     cycleNumber,
     cycleRewards,
+    coinCap: REWARD_COIN_CAP,
+    remainingCoins,
+    capReached: remainingCoins === 0,
     spinPosition: Math.min(3, account.access?.spins ?? 0),
     nextPrize: active && account.access!.spins < 3 ? cycleRewards[account.access!.spins] : null,
     remainingSpins: active ? Math.max(0, 3 - account.access!.spins) : 0,
@@ -157,13 +181,15 @@ export function awardRewardSpin(account: RewardAccount, now: number): RewardAcco
   const basePrize = fixedRewardSchedule(cycle)[account.access.spins];
   if (basePrize === undefined) throw new Error("Invalid spin position");
   const multiplier = availability.multiplier;
-  const prize = basePrize * multiplier;
+  const prize = availability.nextPrize;
+  if (prize === null) throw new Error("Invalid spin position");
   if (!Number.isSafeInteger(account.points + prize)) throw new Error("Invalid points balance");
   return {
     ...account,
     rewardCycle: cycle,
     access: { ...account.access, multiplier, spins: account.access.spins + 1 },
     points: account.points + prize,
+    earnedCoins: Math.max(account.points, account.earnedCoins ?? 0) + prize,
     lastSpinAt: now,
     history: [{ at: now, basePrize, prize, multiplier }, ...account.history].slice(0, 10),
   };

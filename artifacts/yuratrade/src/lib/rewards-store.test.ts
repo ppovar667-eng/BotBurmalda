@@ -5,6 +5,9 @@ import { PGlite } from "@electric-sql/pglite";
 import type { Sql } from "./db.ts";
 import { awardRewardSpin, REWARD_ACCESS_MS, REWARD_DAY_MS } from "./reward-policy.ts";
 import { changeRewardAccount, loadRewardAccount, saveRewardObservation } from "./rewards-store.server.ts";
+import { loadAdminRewardAccount } from "./rewards-store.server.ts";
+import { prepareAdminRewards } from "./admin-rewards.ts";
+import { ADMIN_IDS } from "./pocket-admin.ts";
 
 test("reward persistence atomically rejects parallel double spins and isolates accounts", async () => {
   const db = new PGlite();
@@ -48,4 +51,35 @@ test("reward persistence atomically rejects parallel double spins and isolates a
   } finally {
     await db.close();
   }
+});
+
+test("permanent admin wallets persist maximum rank and atomically reject duplicate spins", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(await readFile(new URL("../../migrations/0006_reward_accounts.sql", import.meta.url), "utf8"));
+    const sql = Object.assign(async () => { throw new Error("Not used"); }, {
+      query: async <T>(query: string, values?: unknown[]) => (await db.query<T>(query, values)).rows,
+    }) as Sql;
+    const id = ADMIN_IDS[0], now = Date.UTC(2026, 11, 2, 12);
+    await Promise.all(Array.from({ length: 4 }, () => loadAdminRewardAccount(id, now, sql)));
+    const first = (await loadRewardAccount(id, sql))!;
+    assert.equal(first.state.access!.multiplier, 10);
+    assert.equal(first.state.deposits.length, 0);
+    await loadAdminRewardAccount(id, now + 1000, sql);
+    assert.equal((await loadRewardAccount(id, sql))!.revision, first.revision);
+    const results = await Promise.allSettled(Array.from({ length: 6 }, () =>
+      changeRewardAccount(id, previous => awardRewardSpin(prepareAdminRewards(id, previous, now + 1000), now + 1000), sql)));
+    assert.equal(results.filter(result => result.status === "fulfilled").length, 1);
+    const saved = (await loadRewardAccount(id, sql))!.state;
+    assert.equal(saved.points, 700);
+    assert.equal(saved.history.length, 1);
+    assert.equal(saved.access!.spins, 1);
+    const renewed = await loadAdminRewardAccount(id, now + 100 * REWARD_DAY_MS, sql);
+    assert.equal(renewed.points, 700);
+    assert.equal(renewed.access!.multiplier, 10);
+    assert.equal(renewed.access!.spins, 0);
+    assert.deepEqual(renewed.history, saved.history);
+    await assert.rejects(loadAdminRewardAccount("143217274", now, sql), /Administrator/);
+    assert.equal(await loadRewardAccount("143217274", sql), null);
+  } finally { await db.close(); }
 });

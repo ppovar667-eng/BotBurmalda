@@ -19,6 +19,10 @@ export type RewardView = {
   recentRub: number;
   checkedAt: number;
   checkUnavailable: boolean;
+  permanentAccess: boolean;
+  coinCap: number;
+  remainingCoins: number;
+  capReached: boolean;
 };
 
 export const readRewards = createServerFn({ method: "POST" })

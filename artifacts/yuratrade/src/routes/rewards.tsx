@@ -130,6 +130,8 @@ function RewardsPage() {
       ? t("rewards.checkUnavailable")
     : !state.active
       ? t("rewards.locked")
+      : state.permanentAccess && !state.canSpin && state.nextSpinAt
+        ? t("rewards.nextSpinAt", { date: formatDate(state.nextSpinAt) })
       : state.remainingSpins <= 0
         ? t("rewards.noSpinsLeft")
         : !state.canSpin && state.nextSpinAt
@@ -140,8 +142,8 @@ function RewardsPage() {
     ? t("rewards.spinning")
     : state?.checkUnavailable ? t("rewards.retryCheck")
     : !state?.active ? t("rewards.depositToSpin")
-    : state.remainingSpins <= 0 && terminal ? t("rewards.finished")
-    : !state.canSpin ? t("rewards.tomorrow") : t("rewards.spin");
+    : state.remainingSpins <= 0 && terminal && !state.permanentAccess ? t("rewards.finished")
+    : !state.canSpin ? t("rewards.tomorrow") : state.capReached ? t("rewards.spinZero") : t("rewards.spin");
 
   return (
     <div className="mx-auto w-full max-w-lg space-y-4">
@@ -181,9 +183,9 @@ function RewardsPage() {
           unit={t("rewards.points")}
           ariaLabel={t("rewards.wheelLabel", { list: slots.map((v) => format(v)).join(", ") })}
         />
-        {terminal ? (
+        {terminal || state?.capReached ? (
           <p data-testid="text-reward-terminal" className="mt-4 flex gap-2 rounded-xl border border-warn/30 bg-warn/5 px-3 py-2 text-sm leading-relaxed text-fg">
-            <Lock className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" /> {t("rewards.terminal")}
+            <Lock className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" /> {t(state?.capReached ? "rewards.capReached" : "rewards.terminal")}
           </p>
         ) : null}
         <button
@@ -211,19 +213,20 @@ function RewardsPage() {
 
       <section className="panel rise rise-4 space-y-3 p-5" data-testid="status-reward-access">
         <h2 className="font-bold text-fg">{t("rewards.accessTitle")}</h2>
-        <p className="text-sm leading-relaxed text-muted">{t("rewards.rules")}</p>
+        <p className="text-sm leading-relaxed text-muted">{t(state?.permanentAccess ? "rewards.adminRules" : "rewards.rules")}</p>
         {!error ? <p role="status" aria-live="polite" data-testid="status-reward-auto-open" className="text-sm text-blue-soft">
-          {state?.active ? t("rewards.autoOpened") : t("rewards.waitingAuto")}
+          {state?.permanentAccess ? t("rewards.adminPermanent") : state?.active ? t("rewards.autoOpened") : t("rewards.waitingAuto")}
         </p> : null}
         {state ? (
           <div className="space-y-1 rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
-            <p>{t("rewards.confirmedDeposits", { amount: format(state.recentRub) })}</p>
-            <p data-testid="text-reward-checked-at" className="text-muted">
+            <p data-testid="text-reward-coin-cap">{t("rewards.remainingAllowance", { remaining: format(state.remainingCoins), limit: format(state.coinCap) })}</p>
+            {state.permanentAccess ? <p data-testid="text-reward-admin-access" className="font-semibold text-blue-soft">{t("rewards.adminPermanent")}</p> : <p>{t("rewards.confirmedDeposits", { amount: format(state.recentRub) })}</p>}
+            {!state.permanentAccess ? <p data-testid="text-reward-checked-at" className="text-muted">
               {t("rewards.checkedAt", { date: formatDate(state.checkedAt) })}
-            </p>
-            <p className="text-muted">
+            </p> : null}
+            {!state.permanentAccess ? <p className="text-muted">
               {state.active && state.accessUntil ? t("rewards.accessUntil", { date: formatDate(state.accessUntil), count: state.remainingSpins }) : t("rewards.locked")}
-            </p>
+            </p> : null}
           </div>
         ) : query.isPending ? (
           <div className="h-16 animate-pulse rounded-xl bg-white/5 motion-reduce:animate-none" role="status" aria-label={t("rewards.checking")} />
@@ -237,8 +240,10 @@ function RewardsPage() {
         >
           {query.isFetching ? t("rewards.checking") : t("rewards.refresh")}
         </button> : null}
-        <p className="text-xs leading-relaxed text-dim">{t("rewards.trackingNote")}</p>
-        <p className="text-sm leading-relaxed text-muted">{t("rewards.autoChecks")}</p>
+        {!state?.permanentAccess ? <>
+          <p className="text-xs leading-relaxed text-dim">{t("rewards.trackingNote")}</p>
+          <p className="text-sm leading-relaxed text-muted">{t("rewards.autoChecks")}</p>
+        </> : null}
       </section>
 
       <section className="panel p-4">

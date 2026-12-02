@@ -7,9 +7,19 @@ The user requested one wheel spin per day, with access to spin for three consecu
 
 The user wants wheel access to open automatically after the qualifying deposit is confirmed, without pressing a verification or activation button. Do not automatically spend a spin or award coins during the background check.
 
+Administrators must have permanent maximum wheel rank ×10 without deposits or partner-API confirmation. The ordinary daily spin cooldown and existing balances/history still apply; admin access periods renew without requiring top-ups.
+
+**Why:** the user explicitly requested permanent maximum rank because admin access was still unable to spin.
+
+**How to apply:** resolve the configured admin Pocket ID from the authenticated server identity, bypass deposit/FX verification for that role, and preserve previously used slots and the shared base prize schedule rather than resetting rewards on every visit.
+
 **Why:** the user clarified that the requested automatic access concerns the wheel, not a change to the bot's signal-access rules.
 
-The user accepted a compact readable disclosure before spinning alongside automatic deposit verification, without changing the wheel's appearance or existing balances. Describe the fixed base schedule and multipliers openly: up to 700 new coins at ×1, 2,800 at ×4 or 7,000 at ×10; the 1,000-coin threshold is unreachable at ×1 alone. Cash exchange remains unavailable unless separately implemented with an agreed payout process.
+The user subsequently required the 1,000-coin threshold to be unreachable at every multiplier, including ×10. A shared lifetime cap of 700 coins now applies to future awards at all ranks, including admins. Keep earlier larger balances intact; do not pretend those historical balances were always below the threshold. Spending or later balance reductions must not reset lifetime earning allowance.
+
+**Why:** the user explicitly requested that no multiplier allow reaching the threshold; old earned balances must not be silently deleted.
+
+The user accepted a compact readable disclosure before spinning alongside automatic deposit verification. Disclose the fixed base schedule, the shared 700-coin cap and the unreachable 1,000-coin threshold clearly. Show actual capped prizes on the wheel, never an uncapped ×10 amount that cannot be credited. Cash exchange remains unavailable unless separately implemented with an agreed payout process.
 
 **Why:** the user approved proceeding with a readable disclosure; restoring multipliers does not authorize concealing the fixed schedule or claiming available cash payouts.
 
