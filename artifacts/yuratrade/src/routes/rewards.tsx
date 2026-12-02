@@ -7,6 +7,7 @@ import { parseRewardState, REWARD_STORAGE_KEY } from "@/lib/rewards";
 import { readRewards, spinRewards } from "@/lib/rewards-api";
 import { usePocket } from "@/lib/pocket";
 import { RewardWheel, rotationForSlot, WHEEL_SPIN_MS } from "@/components/reward-wheel";
+import { slotIndexForPrize } from "@/lib/reward-policy";
 import { REWARD_AUTOMATIC_QUERY_OPTIONS, rewardPresentationKey } from "@/lib/reward-ui-policy";
 
 export const Route = createFileRoute("/rewards")({
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/rewards")({
   head: () => ({ meta: [{ title: "Колесо бонусов · PRIME BOT" }] }),
 });
 
-const SCHEME: readonly (readonly [number, number, number])[] = [[500, 0, 100], [100, 0, 0], [0, 0, 0]];
+const FALLBACK_SLOTS = [100, 50, 500, 1000, 0] as const;
 
 function RewardsRoute() {
   const [client] = useState(() => new QueryClient());
@@ -58,12 +59,9 @@ function RewardsPage() {
       // Server state commits immediately, independent of the animation.
       client.setQueryData(queryKey, next);
       const prize = next.history[0]?.prize ?? 0;
-      // Deposit verification may have just upgraded the tier or opened a new grant.
-      // Animate the actual committed award, never the stale pre-request slots.
-      const slots = next.cycleRewards;
-      const pos = Math.min(Math.max(next.spinPosition - 1, 0), 2);
-      const index = slots[pos] === prize ? pos : Math.max(slots.indexOf(prize), 0);
-      setFrozen({ slots, used: pos, index, snapshotKey: rewardPresentationKey(id, next) });
+      const slots = next.wheelSlots;
+      const index = slotIndexForPrize(slots, prize);
+      setFrozen({ slots, used: 0, index, snapshotKey: rewardPresentationKey(id, next) });
       setRotation(rotationForSlot(rotationRef.current, index, slots.length, reduced ? 0 : 4));
       timer.current = window.setTimeout(() => {
         setResult(prize);
@@ -98,8 +96,7 @@ function RewardsPage() {
   const terminal = cycle >= 3;
   const busy = spinning || mutation.isPending;
   const shownFrozen = frozen && (busy || (state && frozen.snapshotKey === rewardPresentationKey(id, state))) ? frozen : null;
-  const slots = shownFrozen?.slots ?? state?.cycleRewards ?? SCHEME[0];
-  const used = shownFrozen ? shownFrozen.used : (state?.spinPosition ?? 0);
+  const slots = shownFrozen?.slots ?? state?.wheelSlots ?? FALLBACK_SLOTS;
   const highlight = shownFrozen ? shownFrozen.index : null;
   const error = query.isError || mutation.isError || !!state?.checkUnavailable;
   const canSpin = !!state?.canSpin && !query.isError && !busy;
@@ -121,8 +118,10 @@ function RewardsPage() {
   useEffect(() => {
     if (!state || busy || shownFrozen) return;
     // Reopening or refreshing must show the last used sector, not a boundary.
-    setRotation(rotationForSlot(0, Math.max(0, state.spinPosition - 1), 3, 0));
-  }, [state?.spinPosition, state?.cycleNumber, busy, shownFrozen]);
+    const count = state.wheelSlots.length;
+    const index = state.spinPosition > 0 ? slotIndexForPrize(state.wheelSlots, state.history[0]?.prize ?? 0) : 0;
+    setRotation(rotationForSlot(0, index, count, 0));
+  }, [state?.spinPosition, state?.cycleNumber, state?.multiplier, state?.wheelSlots, state?.history, busy, shownFrozen]);
 
   const reason = !state
     ? t("rewards.checking")
@@ -174,7 +173,7 @@ function RewardsPage() {
         </div>
         <RewardWheel
           slots={slots}
-          usedCount={used}
+          usedCount={0}
           rotation={rotation}
           spinning={spinning}
           reducedMotion={reduced}

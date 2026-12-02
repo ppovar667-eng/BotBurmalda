@@ -29,24 +29,24 @@ test("reward persistence atomically rejects parallel double spins and isolates a
       changeRewardAccount(id, (previous) => awardRewardSpin(previous!, now + 2000), sql)));
     assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
     const reloaded = (await loadRewardAccount(id, sql))!.state;
-    assert.equal(reloaded.points, 500);
+    assert.equal(reloaded.points, 50);
     assert.equal(reloaded.history.length, 1);
     assert.equal(reloaded.access?.spins, 1);
     assert.equal(reloaded.rewardCycle, 1);
     const second = await changeRewardAccount(id,
       (previous) => awardRewardSpin(previous!, now + REWARD_DAY_MS + 2000), sql);
-    assert.equal(second.points, 500);
-    assert.equal(second.history[0].prize, 0);
+    assert.equal(second.points, 150);
+    assert.equal(second.history[0].prize, 100);
     const third = await changeRewardAccount(id,
       (previous) => awardRewardSpin(previous!, now + 2 * REWARD_DAY_MS + 2000), sql);
-    assert.equal(third.points, 600);
+    assert.equal(third.points, 150);
     await saveRewardObservation(id, { totalUsdCents: 105_000, firstDepositEarliest: null }, 100, now + REWARD_ACCESS_MS, sql);
     await saveRewardObservation(id, { totalUsdCents: 110_000, firstDepositEarliest: null }, 100, now + REWARD_ACCESS_MS + 1000, sql);
     const renewed = await changeRewardAccount(id,
       (previous) => awardRewardSpin(previous!, now + REWARD_ACCESS_MS + 2000), sql);
-    assert.equal(renewed.points, 700);
+    assert.equal(renewed.points, 150);
     assert.equal(renewed.rewardCycle, 2);
-    assert.equal((await loadRewardAccount(id, sql))!.state.points, 700);
+    assert.equal((await loadRewardAccount(id, sql))!.state.points, 150);
     assert.equal(await loadRewardAccount("987654321", sql), null);
   } finally {
     await db.close();

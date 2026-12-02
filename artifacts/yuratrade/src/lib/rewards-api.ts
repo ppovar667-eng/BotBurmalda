@@ -13,6 +13,7 @@ export type RewardView = {
   multiplier: number;
   cycleNumber: number;
   cycleRewards: readonly [number, number, number];
+  wheelSlots: readonly number[];
   spinPosition: number;
   nextPrize: number | null;
   remainingSpins: number;

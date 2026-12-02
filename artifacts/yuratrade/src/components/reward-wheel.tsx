@@ -42,12 +42,14 @@ export function RewardWheel({ slots, usedCount, rotation, spinning, reducedMotio
             const used = i < usedCount && highlight !== i;
             const lit = highlight === i && !spinning;
             const mid = i * size + size / 2;
+            const label = formatValue(value);
+            const fontSize = label.length >= 5 ? 11 : label.length >= 4 ? 13 : slots.length > 3 ? 16 : 22;
             return (
               <g key={i}>
                 <path d={arc(100, 100, 92, i * size, (i + 1) * size)} fill={lit ? "#2b6cae" : FILLS[i % 3]} stroke="#080b12" strokeWidth="2" opacity={used ? 0.45 : 1} />
                 <g transform={`rotate(${mid} 100 100)`}>
-                  <text x="100" y="46" textAnchor="middle" fill={value > 0 ? "#edf1f7" : "#a9b4c4"} fontSize="22" fontWeight="800" fontFamily="Instrument Sans, sans-serif">
-                    {formatValue(value)}
+                  <text x="100" y="46" textAnchor="middle" fill={value > 0 ? "#edf1f7" : "#a9b4c4"} fontSize={fontSize} fontWeight="800" fontFamily="Instrument Sans, sans-serif">
+                    {label}
                   </text>
                   <text x="100" y="60" textAnchor="middle" fill="#8ecbff" fontSize="8" fontWeight="700" letterSpacing="1" fontFamily="JetBrains Mono, monospace">
                     {unit.toUpperCase()}

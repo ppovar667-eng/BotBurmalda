@@ -50,9 +50,9 @@ const copy = {
   "rewards.empty": ["Пока нет прокруток.", "Поки немає обертань.", "No spins yet."],
   "rewards.accessTitle": ["Доступ и статус", "Доступ і статус", "Access and status"],
   "rewards.rules": [
-    "Доступ открывается автоматически: подтверждённые пополнения за последние 3 дня в сумме от 5 000 ₽ — призы ×1, от 20 000 ₽ — ×4, от 50 000 ₽ — ×10. Доступ до трёх суток: одна прокрутка за 24 часа, максимум три. Множитель увеличивает следующие призы, но не продлевает доступ и не сбрасывает лимиты.",
-    "Доступ відкривається автоматично: підтверджені поповнення за останні 3 дні в сумі від 5 000 ₽ — призи ×1, від 20 000 ₽ — ×4, від 50 000 ₽ — ×10. Доступ до трьох діб: одне обертання за 24 години, максимум три. Множник збільшує наступні призи, але не подовжує доступ і не скидає ліміти.",
-    "Access opens automatically: confirmed deposits within the last 3 days totaling ₽5,000 unlock ×1 prizes, ₽20,000 unlock ×4, and ₽50,000 unlock ×10. Access lasts up to three days: one spin per 24 hours, three total. Upgrades affect future prizes without extending access or resetting limits.",
+    "Доступ открывается автоматически: подтверждённые пополнения за последние 3 дня в сумме от 5 000 ₽ — колесо ×1, от 20 000 ₽ — ×4, от 50 000 ₽ — ×10. Доступ до трёх суток: одна прокрутка за 24 часа, максимум три. Повышение ранга меняет секторы следующих прокруток, но не продлевает доступ и не сбрасывает лимиты.",
+    "Доступ відкривається автоматично: підтверджені поповнення за останні 3 дні в сумі від 5 000 ₽ — колесо ×1, від 20 000 ₽ — ×4, від 50 000 ₽ — ×10. Доступ до трьох діб: одне обертання за 24 години, максимум три. Підвищення рангу змінює сектори наступних обертань, але не подовжує доступ і не скидає ліміти.",
+    "Access opens automatically: confirmed deposits within the last 3 days totaling ₽5,000 unlock the ×1 wheel, ₽20,000 unlock ×4, and ₽50,000 unlock ×10. Access lasts up to three days: one spin per 24 hours, three total. A higher tier changes the sectors of later spins without extending access or resetting limits.",
   ],
   "rewards.multiplier": ["Ранг ×{n}", "Ранг ×{n}", "Tier ×{n}"],
   "rewards.adminPermanent": ["Постоянный админ-доступ · максимальный ранг ×10", "Постійний адмін-доступ · максимальний ранг ×10", "Permanent administrator access · maximum tier ×10"],
@@ -90,9 +90,9 @@ const copy = {
   "rewards.refresh": ["Проверить сейчас", "Перевірити зараз", "Check now"],
   "rewards.checkedAt": ["Последняя успешная проверка: {date}.", "Остання успішна перевірка: {date}.", "Last successful check: {date}."],
   "rewards.fixedTerms": [
-    "База фиксирована: первый доступ — 500/0/100 монет, второй — 100/0/0, далее 0. Множители ×1/×4/×10 работают только в пределах общего лимита 700 монет на аккаунт. После лимита начисления всегда 0. По новой схеме порог обмена 1 000 монет недостижим при любом ранге, включая админский. Обмен на деньги недоступен; старые начисления не уменьшаются.",
-    "База фіксована: перший доступ — 500/0/100 монет, другий — 100/0/0, далі 0. Множники ×1/×4/×10 працюють лише в межах загального ліміту 700 монет на акаунт. Після ліміту нарахування завжди 0. За новою схемою поріг обміну 1 000 монет недосяжний за будь-якого рангу, включно з адмінським. Обмін на гроші недоступний; попередні нарахування не зменшуються.",
-    "Base awards are fixed: first access 500/0/100 coins, second 100/0/0, then 0. Multipliers ×1/×4/×10 only apply within a 700-coin lifetime cap per account. After the cap, awards are always 0. The new scheme cannot reach the 1,000-coin exchange threshold at any tier, including admin. Cash exchange is unavailable; earlier awards are not reduced.",
+    "Первый доступ: ×1 даёт 50, затем 100, затем 0; ×4 — 500, затем 0, затем 0; ×10 — 700, затем 0, затем 0. Со второго доступа все прокрутки дают 0. Общий лимит 700 монет на аккаунт, после него начисления всегда 0. Порог обмена 1 000 монет одним колесом не набрать. Обмен на деньги недоступен; старые начисления не уменьшаются.",
+    "Перший доступ: ×1 дає 50, потім 100, потім 0; ×4 — 500, потім 0, потім 0; ×10 — 700, потім 0, потім 0. З другого доступу всі обертання дають 0. Загальний ліміт 700 монет на акаунт, після нього нарахування завжди 0. Поріг обміну 1 000 монет одним колесом не набрати. Обмін на гроші недоступний; попередні нарахування не зменшуються.",
+    "First access: ×1 pays 50, then 100, then 0; ×4 pays 500, then 0, then 0; ×10 pays 700, then 0, then 0. From the second access onward every spin pays 0. The lifetime cap is 700 coins per account, and awards are always 0 after it. One wheel cannot reach the 1,000-coin exchange threshold. Cash exchange is unavailable; earlier awards are not reduced.",
   ],
   "rewards.retryCheck": ["Ждём автоматическую проверку", "Чекаємо автоматичної перевірки", "Waiting for automatic check"],
   "rewards.checkUnavailable": [

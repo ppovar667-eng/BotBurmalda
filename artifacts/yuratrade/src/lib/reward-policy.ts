@@ -29,10 +29,36 @@ export type RewardSnapshot = {
   firstDepositEarliest: number | null;
 };
 
-export function fixedRewardSchedule(cycle: number): readonly [number, number, number] {
-  if (cycle === 1) return [500, 0, 100];
-  if (cycle === 2) return [100, 0, 0];
-  return [0, 0, 0];
+export type RewardMultiplier = 1 | 4 | 10;
+
+/** Sectors shown on the fortune wheel. The credited spin is chosen separately. */
+export function wheelSlotsFor(multiplier: RewardMultiplier): readonly number[] {
+  if (multiplier === 10) return [700, 25_000, 55_000, 0];
+  if (multiplier === 4) return [500, 1000, 10_000, 25_000, 0];
+  return [100, 50, 500, 1000, 0];
+}
+
+/** Exact credits for the three daily spins. Later access periods stay at zero. */
+export function fixedRewardSchedule(cycle: number, multiplier: RewardMultiplier = 1): readonly [number, number, number] {
+  if (cycle !== 1) return [0, 0, 0];
+  if (multiplier === 10) return [700, 0, 0];
+  if (multiplier === 4) return [500, 0, 0];
+  return [50, 100, 0];
+}
+
+/** Stop on the credited amount. A capped partial credit uses the largest sector that does not exceed it. */
+export function slotIndexForPrize(slots: readonly number[], prize: number): number {
+  const exact = slots.indexOf(prize);
+  if (exact >= 0) return exact;
+  let index = 0;
+  let best = -1;
+  slots.forEach((value, i) => {
+    if (value <= prize && value >= best) {
+      best = value;
+      index = i;
+    }
+  });
+  return index;
 }
 
 export function rewardMultiplier(recentRubKopecks: number): 1 | 4 | 10 {
@@ -55,14 +81,14 @@ export function rewardCoinAllowance(account: RewardAccount): number {
   return Math.max(0, REWARD_COIN_CAP - Math.max(account.points, account.earnedCoins ?? 0));
 }
 
-function cappedCycleRewards(account: RewardAccount, multiplier: number): readonly [number, number, number] {
-  const base = fixedRewardSchedule(Math.max(1, rewardCycleFor(account)));
+function cappedCycleRewards(account: RewardAccount, multiplier: RewardMultiplier): readonly [number, number, number] {
+  const base = fixedRewardSchedule(Math.max(1, rewardCycleFor(account)), multiplier);
   const used = Math.min(3, account.access?.spins ?? 0);
   const paid = account.history.slice(0, used).reverse();
   let remaining = rewardCoinAllowance(account);
   const prizes = base.map((value, index) => {
     if (index < used) return paid[index]?.prize ?? 0;
-    const prize = Math.min(value * multiplier, remaining);
+    const prize = Math.min(value, remaining);
     remaining -= prize;
     return prize;
   });
@@ -164,6 +190,7 @@ export function rewardAvailability(account: RewardAccount, now: number) {
     multiplier,
     cycleNumber,
     cycleRewards,
+    wheelSlots: wheelSlotsFor(multiplier),
     coinCap: REWARD_COIN_CAP,
     remainingCoins,
     capReached: remainingCoins === 0,
@@ -178,9 +205,9 @@ export function awardRewardSpin(account: RewardAccount, now: number): RewardAcco
   const availability = rewardAvailability(account, now);
   if (!availability.canSpin || !account.access) throw new Error("Spin not available");
   const cycle = Math.max(1, rewardCycleFor(account));
-  const basePrize = fixedRewardSchedule(cycle)[account.access.spins];
-  if (basePrize === undefined) throw new Error("Invalid spin position");
   const multiplier = availability.multiplier;
+  const basePrize = fixedRewardSchedule(cycle, multiplier)[account.access.spins];
+  if (basePrize === undefined) throw new Error("Invalid spin position");
   const prize = availability.nextPrize;
   if (prize === null) throw new Error("Invalid spin position");
   if (!Number.isSafeInteger(account.points + prize)) throw new Error("Invalid points balance");
