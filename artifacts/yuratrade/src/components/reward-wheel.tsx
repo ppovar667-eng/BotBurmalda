@@ -36,7 +36,7 @@ export function RewardWheel({ slots, usedCount, rotation, spinning, reducedMotio
             <stop offset="100%" stopColor="var(--color-blue)" />
           </linearGradient>
         </defs>
-        <circle cx="100" cy="100" r="98" fill={`url(#${gradientId})`} stroke="rgb(142 203 255 / 35%)" strokeWidth="1.5" />
+        <circle cx="100" cy="100" r="98" fill={`url(#${gradientId})`} fillOpacity="0.2" stroke="rgb(142 203 255 / 35%)" strokeWidth="1.5" />
         <g style={{ transform: `rotate(${rotation}deg)`, transformOrigin: "100px 100px", transition: reducedMotion || !spinning ? "none" : `transform ${WHEEL_SPIN_MS}ms cubic-bezier(0.16, 0.84, 0.24, 1)` }}>
           {slots.map((slot, i) => {
             const used = i < usedCount && highlight !== i;
@@ -47,7 +47,7 @@ export function RewardWheel({ slots, usedCount, rotation, spinning, reducedMotio
             const fontSize = label.length >= 7 ? 10 : label.length >= 5 ? 11 : label.length >= 4 ? 13 : slots.length > 3 ? 16 : 22;
             return (
               <g key={slot.id}>
-                <path d={arc(100, 100, 92, i * size, (i + 1) * size)} fill={`url(#${gradientId})`} stroke={lit ? "#edf1f7" : "#04121f"} strokeWidth="2" opacity={used ? 0.45 : 1} />
+                <path d={arc(100, 100, 92, i * size, (i + 1) * size)} fill={`url(#${gradientId})`} fillOpacity="0.8" stroke={lit ? "#edf1f7" : "#04121f"} strokeWidth="2" opacity={used ? 0.45 : 1} />
                 <g transform={`rotate(${mid} 100 100)`}>
                   <text x="100" y="46" textAnchor="middle" fill="#04121f" fontSize={fontSize} fontWeight="800" fontFamily="Instrument Sans, sans-serif">{label}</text>
                   {sectorUnit ? <text x="100" y="60" textAnchor="middle" fill="#04121f" fontSize="8" fontWeight="700" letterSpacing="1" fontFamily="JetBrains Mono, monospace">{sectorUnit.toUpperCase()}</text> : null}
@@ -56,7 +56,7 @@ export function RewardWheel({ slots, usedCount, rotation, spinning, reducedMotio
             );
           })}
         </g>
-        <circle cx="100" cy="100" r="22" fill={`url(#${gradientId})`} stroke="#04121f" strokeWidth="1.5" />
+        <circle cx="100" cy="100" r="22" fill={`url(#${gradientId})`} fillOpacity="0.8" stroke="#04121f" strokeWidth="1.5" />
         <text x="100" y="104" textAnchor="middle" fill="#04121f" fontSize="10" fontWeight="800" fontFamily="JetBrains Mono, monospace">PRIME</text>
       </svg>
       <svg viewBox="0 0 24 20" className="absolute top-[-6px] left-1/2 w-6 -translate-x-1/2" aria-hidden="true"><path d="M12 20 L2 2 H22 Z" fill="#8ecbff" stroke="#04121f" strokeWidth="1.5" strokeLinejoin="round" /></svg>
