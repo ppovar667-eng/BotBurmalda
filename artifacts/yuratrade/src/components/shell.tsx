@@ -23,10 +23,10 @@ import {
 
 const links = [
   { to: "/", label: "nav.signals", icon: LayoutDashboard },
+  { to: "/rewards", label: "nav.rewards", icon: Gift },
   { to: "/history", label: "nav.history", icon: History },
   { to: "/learn", label: "nav.learn", icon: GraduationCap },
   { to: "/profile", label: "nav.profile", icon: UserRound },
-  { to: "/rewards", label: "nav.rewards", icon: Gift },
 ] as const;
 
 export function Shell({ children }: { children: ReactNode }) {
