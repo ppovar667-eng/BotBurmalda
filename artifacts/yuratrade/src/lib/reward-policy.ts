@@ -17,49 +17,13 @@ export type RewardAccount = {
 };
 export type RewardSnapshot = { totalUsdCents: number; firstDepositEarliest: number | null };
 export type RewardMultiplier = 1 | 4 | 10;
+export type WheelSlot = { id: string; label: string; value: number; unit: "rub" | "coins"; weight: number };
 
-export type WheelSlot = {
-  id: string;
-  label: string;
-  value: number;
-  unit: "rub" | "coins";
-  weight: number;
-};
-
-const RUBLE_SLOTS: readonly WheelSlot[] = [
-  { id: "rub-5000", label: "5 000 ₽", value: 5000, unit: "rub", weight: 0 },
-  { id: "rub-20000", label: "20 000 ₽", value: 20000, unit: "rub", weight: 0 },
-  { id: "rub-50000", label: "50 000 ₽", value: 50000, unit: "rub", weight: 0 },
-];
-
-export function wheelSlotsFor(multiplier: RewardMultiplier): readonly WheelSlot[] {
-  if (multiplier === 10) {
-    return [
-      { id: "coin-700", label: "700", value: 700, unit: "coins", weight: 10 },
-      { id: "coin-25000", label: "25 000", value: 25000, unit: "coins", weight: 10 },
-      { id: "coin-55000", label: "55 000", value: 55000, unit: "coins", weight: 10 },
-      { id: "coin-0-a", label: "0", value: 0, unit: "coins", weight: 20 },
-      ...RUBLE_SLOTS,
-    ];
-  }
-  if (multiplier === 4) {
-    return [
-      { id: "coin-400", label: "400", value: 400, unit: "coins", weight: 10 },
-      { id: "coin-500", label: "500", value: 500, unit: "coins", weight: 10 },
-      { id: "coin-1000", label: "1000", value: 1000, unit: "coins", weight: 10 },
-      { id: "coin-10000", label: "10 000", value: 10000, unit: "coins", weight: 10 },
-      { id: "coin-0-b", label: "0", value: 0, unit: "coins", weight: 20 },
-      ...RUBLE_SLOTS,
-    ];
-  }
-  return [
-    { id: "coin-100", label: "100", value: 100, unit: "coins", weight: 10 },
-    { id: "coin-50", label: "50", value: 50, unit: "coins", weight: 10 },
-    { id: "coin-500", label: "500", value: 500, unit: "coins", weight: 10 },
-    { id: "coin-1000", label: "1000", value: 1000, unit: "coins", weight: 10 },
-    { id: "coin-0-c", label: "0", value: 0, unit: "coins", weight: 20 },
-    ...RUBLE_SLOTS,
-  ];
+/** Server reward values remain coin-only. Ruble labels are added by the client for display. */
+export function wheelSlotsFor(multiplier: RewardMultiplier): readonly number[] {
+  if (multiplier === 10) return [700, 25_000, 55_000, 0];
+  if (multiplier === 4) return [400, 500, 1000, 10_000, 0];
+  return [100, 50, 500, 1000, 0];
 }
 
 export function fixedRewardSchedule(cycle: number, multiplier: RewardMultiplier = 1, recentRubKopecks = 0): readonly [number, number, number] {
@@ -75,23 +39,19 @@ export function rewardMultiplier(recentRubKopecks: number): 1 | 4 | 10 {
 }
 
 export function slotIndexForPrize(slots: readonly WheelSlot[] | readonly number[], prize: number): number {
-  const normalized = slots.map((slot, index) => typeof slot === "number"
-    ? { id: `coin-${slot}-${index}`, label: String(slot), value: slot, unit: "coins" as const, weight: slot === 0 ? 20 : 10 }
+  const normalized: WheelSlot[] = slots.map((slot, index) => typeof slot === "number"
+    ? { id: `coin-${slot}-${index}`, label: String(slot), value: slot, unit: "coins", weight: 1 }
     : slot);
-  const coinSlots = normalized.filter((slot) => slot.unit === "coins" && slot.weight > 0);
-  if (!coinSlots.length) return 0;
-  const exact = coinSlots.findIndex((slot) => slot.value === prize);
-  if (exact >= 0) return normalized.indexOf(coinSlots[exact]);
-  let index = normalized.indexOf(coinSlots[0]);
-  let best = -1;
-  coinSlots.forEach((slot) => {
-    const position = normalized.indexOf(slot);
-    if (slot.value <= prize && slot.value >= best) {
-      best = slot.value;
-      index = position;
-    }
-  });
-  return index;
+  const eligible = normalized.map((slot, index) => ({ slot, index }))
+    .filter(({ slot }) => slot.unit === "coins" && slot.weight > 0);
+  if (!eligible.length) return 0;
+  const exact = eligible.find(({ slot }) => slot.value === prize);
+  if (exact) return exact.index;
+  let best = eligible[0];
+  for (const candidate of eligible) {
+    if (candidate.slot.value <= prize && candidate.slot.value >= best.slot.value) best = candidate;
+  }
+  return best.index;
 }
 
 function recentDeposits(account: RewardAccount, now: number): number {

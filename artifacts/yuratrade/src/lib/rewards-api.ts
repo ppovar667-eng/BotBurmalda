@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { pocketGateMiddleware } from "./pocket-gate.middleware";
-import type { RewardAccount, WheelSlot } from "./reward-policy";
+import type { RewardAccount } from "./reward-policy";
 
 export type RewardView = {
   points: number;
@@ -13,7 +13,7 @@ export type RewardView = {
   multiplier: number;
   cycleNumber: number;
   cycleRewards: readonly [number, number, number];
-  wheelSlots: readonly WheelSlot[];
+  wheelSlots: readonly number[];
   spinPosition: number;
   nextPrize: number | null;
   remainingSpins: number;
