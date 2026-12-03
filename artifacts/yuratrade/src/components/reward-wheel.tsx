@@ -1,11 +1,11 @@
+import type { WheelSlot } from "./reward-policy";
+
 export const WHEEL_SPIN_MS = 2800;
 export { rotationForSlot } from "@/lib/reward-wheel-motion";
 
 export type RewardWheelProps = {
-  slots: readonly number[];
-  /** Slots already used in the current period (0..3). */
+  slots: readonly WheelSlot[];
   usedCount: number;
-  /** Cumulative rotation in degrees; parent controls it. */
   rotation: number;
   spinning: boolean;
   reducedMotion: boolean;
@@ -17,8 +17,7 @@ export type RewardWheelProps = {
 
 function arc(cx: number, cy: number, r: number, a0: number, a1: number) {
   const p = (a: number) => [cx + r * Math.sin((a * Math.PI) / 180), cy - r * Math.cos((a * Math.PI) / 180)];
-  const [x0, y0] = p(a0);
-  const [x1, y1] = p(a1);
+  const [x0, y0] = p(a0); const [x1, y1] = p(a1);
   return `M${cx},${cy} L${x0},${y0} A${r},${r} 0 0 1 ${x1},${y1} Z`;
 }
 
@@ -32,18 +31,19 @@ export function RewardWheel({ slots, usedCount, rotation, spinning, reducedMotio
       <svg viewBox="0 0 200 200" className="relative size-full drop-shadow-[0_18px_30px_rgb(4_18_31/60%)]">
         <circle cx="100" cy="100" r="98" fill="#0c1220" stroke="rgb(142 203 255 / 35%)" strokeWidth="1.5" />
         <g style={{ transform: `rotate(${rotation}deg)`, transformOrigin: "100px 100px", transition: reducedMotion || !spinning ? "none" : `transform ${WHEEL_SPIN_MS}ms cubic-bezier(0.16, 0.84, 0.24, 1)` }}>
-          {slots.map((value, i) => {
+          {slots.map((slot, i) => {
             const used = i < usedCount && highlight !== i;
             const lit = highlight === i && !spinning;
             const mid = i * size + size / 2;
-            const label = formatValue(value);
-            const fontSize = label.length >= 5 ? 11 : label.length >= 4 ? 13 : slots.length > 3 ? 16 : 22;
+            const label = slot.unit === "rub" ? slot.label : slot.value === 0 ? "0" : formatValue(slot.value);
+            const sectorUnit = slot.unit === "rub" ? "₽" : unit;
+            const fontSize = label.length >= 7 ? 10 : label.length >= 5 ? 11 : label.length >= 4 ? 13 : slots.length > 3 ? 16 : 22;
             return (
-              <g key={i}>
+              <g key={slot.id}>
                 <path d={arc(100, 100, 92, i * size, (i + 1) * size)} fill={lit ? "#2b6cae" : FILLS[i % 3]} stroke="#080b12" strokeWidth="2" opacity={used ? 0.45 : 1} />
                 <g transform={`rotate(${mid} 100 100)`}>
-                  <text x="100" y="46" textAnchor="middle" fill={value > 0 ? "#edf1f7" : "#a9b4c4"} fontSize={fontSize} fontWeight="800" fontFamily="Instrument Sans, sans-serif">{label}</text>
-                  <text x="100" y="60" textAnchor="middle" fill="#8ecbff" fontSize="8" fontWeight="700" letterSpacing="1" fontFamily="JetBrains Mono, monospace">{unit.toUpperCase()}</text>
+                  <text x="100" y="46" textAnchor="middle" fill="#edf1f7" fontSize={fontSize} fontWeight="800" fontFamily="Instrument Sans, sans-serif">{label}</text>
+                  <text x="100" y="60" textAnchor="middle" fill="#8ecbff" fontSize="8" fontWeight="700" letterSpacing="1" fontFamily="JetBrains Mono, monospace">{sectorUnit.toUpperCase()}</text>
                 </g>
               </g>
             );
