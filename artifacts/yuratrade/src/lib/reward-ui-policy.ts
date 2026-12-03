@@ -10,10 +10,14 @@ export const REWARD_AUTOMATIC_QUERY_OPTIONS = {
   retry: false,
 } as const;
 
-/** Poll timestamps change frequently; only an actual grant/award change resets the wheel. */
-export function rewardPresentationKey(id: string | null, state: Pick<RewardView,
-  "cycleNumber" | "accessUntil" | "multiplier" | "spinPosition" | "history"
->) {
-  return [id, state.cycleNumber, state.accessUntil, state.multiplier,
-    state.spinPosition, state.history[0]?.at ?? ""].join(":");
+export function rewardPresentationKey(id: string | null, state: Pick<RewardView, "cycleNumber" | "accessUntil" | "multiplier" | "spinPosition" | "history">) {
+  return [id, state.cycleNumber, state.accessUntil, state.multiplier, state.spinPosition, state.history[0]?.at ?? ""].join(":");
+}
+
+export function targetWheelIndex(slots: readonly { value: number; unit: "rub" | "coins"; weight: number }[], prize: number): number {
+  const candidates = slots.map((slot, index) => ({ slot, index })).filter(({ slot }) => slot.unit === "coins" && slot.weight > 0);
+  if (!candidates.length) return 0;
+  const exact = candidates.find(({ slot }) => slot.value === prize);
+  if (exact) return exact.index;
+  return candidates.reduce((best, candidate) => candidate.slot.value <= prize && candidate.slot.value >= best.slot.value ? candidate : best).index;
 }
