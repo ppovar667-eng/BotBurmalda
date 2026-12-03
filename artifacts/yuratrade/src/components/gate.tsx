@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/language";
 import { ArrowRight, KeyRound } from "lucide-react";
 import { BrandName } from "@/components/brand";
@@ -22,28 +22,53 @@ export function Gate() {
   const [value, setValue] = useState("");
   const [result, setResult] = useState<ResultKey>("");
   const [checking, setChecking] = useState(false);
+  const [retry, setRetry] = useState<{ id: string; at: number; attempt: number } | null>(null);
+  const requestVersion = useRef(0);
   const ready = isPocketId(value);
 
-  const submit = async () => {
-    if (!ready) {
+  useEffect(() => () => { requestVersion.current++; }, []);
+
+  const submit = useCallback(async (id: string, attempt = 0) => {
+    if (!isPocketId(id)) {
       setResult("gate.error");
       return;
     }
+    const version = ++requestVersion.current;
+    setRetry(null);
     setChecking(true);
     setResult("");
     try {
-      const verification = await verifyAccount(value);
+      const verification = await verifyAccount(id);
+      if (version !== requestVersion.current) return;
       if (verification.status === "verified") {
         accept(verification.pocketId, verification.depositAmount, verification.tierGrantId);
       } else {
         setResult(resultKeys[verification.status]);
+        if (verification.status === "check_unavailable" &&
+          Number.isFinite(verification.retryAt) && attempt < 3) {
+          setRetry({
+            id,
+            at: Math.max(Date.now() + 1_000, verification.retryAt!),
+            attempt: attempt + 1,
+          });
+        }
       }
     } catch {
-      setResult("gate.result.unavailable");
+      if (version === requestVersion.current) setResult("gate.result.unavailable");
     } finally {
-      setChecking(false);
+      if (version === requestVersion.current) setChecking(false);
     }
-  };
+  }, [accept, verifyAccount]);
+
+  useEffect(() => {
+    if (!retry || retry.id !== value) return;
+    // Respect Retry-After rather than repeatedly asking a throttled provider.
+    const timer = window.setTimeout(() => {
+      if (Date.now() >= retry.at) void submit(retry.id, retry.attempt);
+      else setRetry({ ...retry });
+    }, Math.min(2_147_483_647, Math.max(0, retry.at - Date.now())));
+    return () => window.clearTimeout(timer);
+  }, [retry, value, submit]);
 
   return (
     <div className="stage flex min-h-dvh items-center justify-center px-4 py-10 pb-28">
@@ -76,7 +101,7 @@ export function Gate() {
           className="panel rise rise-1 mt-6 space-y-4 p-5"
           onSubmit={(event) => {
             event.preventDefault();
-            submit();
+            void submit(value);
           }}
         >
           <div className="flex items-center gap-2 text-sm font-semibold text-fg">
@@ -92,12 +117,15 @@ export function Gate() {
               inputMode="numeric"
               autoComplete="off"
               maxLength={9}
+              disabled={checking}
               aria-describedby={result ? "pocket-help pocket-result" : "pocket-help"}
               aria-invalid={result === "gate.error" || result === "gate.result.invalidId"}
               data-testid="input-gate-pocket-id"
               placeholder="123456789"
               value={value}
               onChange={(event) => {
+                requestVersion.current++;
+                setRetry(null);
                 setValue(event.target.value.replace(/\D/g, "").slice(0, 9));
                 if (result) setResult("");
               }}
@@ -121,13 +149,18 @@ export function Gate() {
               {t(result)}
             </p>
           ) : null}
+          {retry ? (
+            <p role="status" className="text-sm leading-relaxed text-blue-soft">
+              {t("gate.retrying")}
+            </p>
+          ) : null}
           <button
             type="submit"
             className="btn-prime w-full"
-            disabled={!ready || checking}
+            disabled={!ready || checking || retry !== null}
             data-testid="button-gate-verify"
           >
-            {checking ? t("gate.checking") : ready ? t("gate.check") : t("gate.enterDigits")}
+            {checking ? t("gate.checking") : retry ? t("gate.retryWaiting") : ready ? t("gate.check") : t("gate.enterDigits")}
             <ArrowRight className="size-4" />
           </button>
         </form>

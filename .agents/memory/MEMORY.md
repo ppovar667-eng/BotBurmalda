@@ -3,6 +3,8 @@
 - [Signal model](signal-model.md) — use expiry-matched candle intervals and treat ADX as context, not an automatic no-signal cutoff.
 - [Rotating signal candidates](signal-candidate-rotation.md) — rotate one pair at a time through the 20 highest-payout eligible OTC currency pairs.
 - [Referral scope](referral-scope.md) — keep the bot chat-based, deny unrecognized partner IDs, and preserve one-to-one Telegram↔Pocket Option links.
+- [Partner API availability](partner-api-availability.md) — shared provider throttling can block valid IDs; prioritize sign-in and respect retry timing.
+- [Requested change scope](change-scope.md) — do not run wheel tests or fix unrelated existing wheel-page type errors.
 - [Signal statistics integrity](signal-statistics.md) — report verified browser-local outcomes only; never seed synthetic historical performance.
 - [Telegram bot credentials](telegram-bot-credentials.md) — use the same Replit secret for Bot API requests, webhook registration, and Mini App signature checks.
 - [TanStack dev RPC diagnostics](tanstack-dev-rpc.md) — use the current Vite-generated function ID and same-origin `Origin` header for live dev calls.

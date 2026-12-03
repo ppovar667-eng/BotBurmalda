@@ -15,12 +15,21 @@ import {
   MAINTENANCE_MESSAGE,
 } from "./maintenance-policy.ts";
 import { isAdminId } from "./pocket-admin.ts";
-import { createPartnerApiBackoff } from "./partner-api-backoff.ts";
+import { createPartnerApiBackoff, PartnerApiRateLimitError } from "./partner-api-backoff.ts";
+import { createPartnerRequestCoordinator } from "./partner-api-requests.ts";
+
+type PartnerRead = {
+  status: ReturnType<typeof parsePocketPartnerStatus>;
+  payload: unknown;
+  sampledAt: number;
+};
 
 const partnerRateState = globalThis as typeof globalThis & {
   __primePartnerBackoff?: ReturnType<typeof createPartnerApiBackoff>;
+  __primePartnerRequests?: ReturnType<typeof createPartnerRequestCoordinator<PartnerRead>>;
 };
 const partnerBackoff = partnerRateState.__primePartnerBackoff ??= createPartnerApiBackoff();
+const partnerRequests = partnerRateState.__primePartnerRequests ??= createPartnerRequestCoordinator<PartnerRead>();
 
 const PARTNER_ID = "857649";
 const MAX_ATTEMPTS_PER_WINDOW = 5;
@@ -126,7 +135,26 @@ async function incrementAttemptCount(telegramUserId: string): Promise<number> {
   return Number(rows[0]?.attempt_count ?? 0);
 }
 
-export async function readPartnerStatus(pocketOptionId: string, requireRewardSync = false) {
+export async function readPartnerStatus(pocketOptionId: string, requireRewardSync = false, background = false) {
+  if (externalApisDisabled()) throw new Error("External APIs are disabled.");
+  const result = await partnerRequests.read(
+    pocketOptionId,
+    () => fetchPartnerStatus(pocketOptionId),
+    background ? "background" : "foreground",
+  );
+  if (result.status.registered) {
+    try {
+      const { observePartnerRewards } = await import("./rewards-store.server");
+      await observePartnerRewards(pocketOptionId, result.payload, result.sampledAt);
+    } catch {
+      console.warn("[rewards] deposit_observation_unavailable");
+      if (requireRewardSync) throw new Error("Reward deposit sync unavailable");
+    }
+  }
+  return result.status;
+}
+
+async function fetchPartnerStatus(pocketOptionId: string): Promise<PartnerRead> {
   if (externalApisDisabled()) {
     console.error("[pocket-partner-api] disabled");
     throw new Error("External APIs are disabled.");
@@ -164,7 +192,11 @@ export async function readPartnerStatus(pocketOptionId: string, requireRewardSyn
     }
 
     if (response.status === 404) {
-      return { registered: false, hasDeposit: false, depositAmount: null };
+      return {
+        status: { registered: false, hasDeposit: false, depositAmount: null },
+        payload: null,
+        sampledAt,
+      };
     }
     if (!response.ok) {
       console.error("[pocket-partner-api] http_error", { status: response.status });
@@ -188,19 +220,10 @@ export async function readPartnerStatus(pocketOptionId: string, requireRewardSyn
       console.error("[pocket-partner-api] invalid_account_status");
       throw new Error("Partner API response is missing required account status.");
     }
-    if (partnerStatus.registered) {
-      try {
-        const { observePartnerRewards } = await import("./rewards-store.server");
-        await observePartnerRewards(pocketOptionId, payload, sampledAt);
-      } catch {
-        console.warn("[rewards] deposit_observation_unavailable");
-        if (requireRewardSync) throw new Error("Reward deposit sync unavailable");
-      }
-    }
     if (partnerStatus.hasDeposit && partnerStatus.depositAmount === null) {
       console.error("[pocket-partner-api] balance_missing");
     }
-    return partnerStatus;
+    return { status: partnerStatus, payload, sampledAt };
   } finally {
     clearTimeout(timeout);
   }
@@ -255,6 +278,9 @@ async function verifyPocketAccountForTelegramIdentity(
       return verifiedResult(pocketOptionId, gate.depositAmount);
     }
 
+    // A known provider cooldown is not a new ID-guessing attempt.
+    stage = "partner_api";
+    if (!partnerRequests.hasFresh(pocketOptionId)) partnerBackoff.assertReady();
     stage = "attempt_count";
     if (await incrementAttemptCount(telegramUserId) > MAX_ATTEMPTS_PER_WINDOW) {
       return { status: "rate_limited" };
@@ -291,9 +317,17 @@ async function verifyPocketAccountForTelegramIdentity(
       conflict[0]?.pocket_option_id === pocketOptionId
       ? await verifiedResult(pocketOptionId, gate.depositAmount)
       : { status: "already_linked" };
-  } catch {
-    console.error("[pocket-gate-verification-failed]", { stage });
-    return { status: "check_unavailable" };
+  } catch (error) {
+    console.error("[pocket-gate-verification-failed]", {
+      stage,
+      reason: error instanceof PartnerApiRateLimitError ? "provider_rate_limit" : "unavailable",
+    });
+    return {
+      status: "check_unavailable",
+      ...(stage === "partner_api" ? {
+        retryAt: error instanceof PartnerApiRateLimitError ? error.retryAt : Date.now() + 15_000,
+      } : {}),
+    };
   }
 }
 

@@ -9,6 +9,12 @@ const copy = {
   "language.ru": ["Русский", "Російська", "Russian"],
   "language.uk": ["Українська", "Українська", "Ukrainian"],
   "language.en": ["English", "English", "English"],
+  "gate.retrying": [
+    "Сервис проверки временно занят. Повторим проверку автоматически после паузы — менять ID не нужно.",
+    "Сервіс перевірки тимчасово зайнятий. Повторимо перевірку автоматично після паузи — змінювати ID не потрібно.",
+    "The verification service is temporarily busy. We will retry automatically after the pause — no need to change your ID.",
+  ],
+  "gate.retryWaiting": ["Ожидаем повторной проверки…", "Очікуємо повторної перевірки…", "Waiting to retry…"],
   "nav.signals": ["Сигналы", "Сигнали", "Signals"],
   "nav.history": ["История", "Історія", "History"],
   "nav.learn": ["Обучение", "Навчання", "Learn"],

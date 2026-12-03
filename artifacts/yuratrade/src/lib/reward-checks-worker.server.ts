@@ -16,7 +16,7 @@ export function startRewardDepositChecks(): () => void {
     running = true;
     try {
       const { readPartnerStatus } = await import("./pocket-gate.server");
-      const counts = await runRewardDepositChecks((id) => readPartnerStatus(id, true));
+      const counts = await runRewardDepositChecks((id) => readPartnerStatus(id, true, true));
       if (firstBatch || counts.checked > 0) {
         console.info("[reward-deposit-checks] batch_completed", counts);
       }

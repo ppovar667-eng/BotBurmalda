@@ -12,7 +12,7 @@ import { startVisiblePolling } from "./visible-polling";
 import { createPocketSessionRefresh } from "./pocket-session-refresh";
 
 export { ADMIN_IDS, isAdminId } from "./pocket-admin";
-const GATE_REQUEST_TIMEOUT_MS = 12_000;
+const GATE_REQUEST_TIMEOUT_MS = 25_000;
 
 export function isPocketId(value: string) {
   return isValidPocketOptionId(value);

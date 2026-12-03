@@ -10,9 +10,9 @@ export type PocketGateVerification =
         | "deposit_required"
         | "already_linked"
         | "telegram_required"
-        | "rate_limited"
-        | "check_unavailable";
+        | "rate_limited";
     }
+  | { status: "check_unavailable"; retryAt?: number }
   | { status: "maintenance" };
 
 export type PocketGateState =
