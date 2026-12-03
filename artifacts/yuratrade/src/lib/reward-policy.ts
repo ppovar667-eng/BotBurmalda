@@ -19,22 +19,22 @@ export type RewardSnapshot = { totalUsdCents: number; firstDepositEarliest: numb
 export type RewardMultiplier = 1 | 4 | 10;
 export type WheelSlot = { id: string; label: string; value: number; unit: "rub" | "coins"; weight: number };
 
-/** Server reward values remain coin-only. Ruble labels are added by the client for display. */
+/** Coin sectors only. The client adds non-winning ruble labels for display. */
 export function wheelSlotsFor(multiplier: RewardMultiplier): readonly number[] {
-  if (multiplier === 10) return [700, 25_000, 55_000, 0];
-  if (multiplier === 4) return [400, 500, 1000, 10_000, 0];
-  return [100, 50, 500, 1000, 0];
+  if (multiplier === 10) return [500, 100, 0];
+  if (multiplier === 4) return [400, 100, 500, 1000, 10_000, 0];
+  return [500, 100, 50, 1000, 0];
 }
 
-export function fixedRewardSchedule(cycle: number, multiplier: RewardMultiplier = 1, recentRubKopecks = 0): readonly [number, number, number] {
+/** First access period payouts by tier. All later periods remain zero. */
+export function fixedRewardSchedule(cycle: number, multiplier: RewardMultiplier = 1, _recentRubKopecks = 0): readonly [number, number, number] {
   if (cycle !== 1) return [0, 0, 0];
-  if (multiplier === 10 && recentRubKopecks >= 5_000_000) return [0, 0, 0];
-  if (multiplier === 10) return [700, 0, 0];
-  if (multiplier === 4) return [400, 0, 0];
-  return [100, 500, 0];
+  if (multiplier === 10) return [500, 100, 0];
+  if (multiplier === 4) return [400, 100, 0];
+  return [500, 100, 0];
 }
 
-export function rewardMultiplier(recentRubKopecks: number): 1 | 4 | 10 {
+export function rewardMultiplier(recentRubKopecks: number): RewardMultiplier {
   return recentRubKopecks >= 5_000_000 ? 10 : recentRubKopecks >= 2_000_000 ? 4 : 1;
 }
 
@@ -55,13 +55,14 @@ export function slotIndexForPrize(slots: readonly WheelSlot[] | readonly number[
 }
 
 function recentDeposits(account: RewardAccount, now: number): number {
-  return account.deposits.filter(deposit => deposit.from > now - REWARD_ACCESS_MS).reduce((sum, deposit) => sum + deposit.rubKopecks, 0);
+  return account.deposits.filter((deposit) => deposit.from > now - REWARD_ACCESS_MS)
+    .reduce((sum, deposit) => sum + deposit.rubKopecks, 0);
 }
 
-function currentMultiplier(account: RewardAccount, now: number): 1 | 4 | 10 {
+function currentMultiplier(account: RewardAccount, now: number): RewardMultiplier {
   const recent = rewardMultiplier(recentDeposits(account, now));
   const stored = account.access && account.access.until > now ? account.access.multiplier : 1;
-  return Math.max(stored, recent) as 1 | 4 | 10;
+  return Math.max(stored, recent) as RewardMultiplier;
 }
 
 export function rewardCoinAllowance(account: RewardAccount): number {
@@ -88,12 +89,13 @@ function cappedCycleRewards(account: RewardAccount, multiplier: RewardMultiplier
 
 export function firstDepositEarliest(value: unknown): number | null {
   if (typeof value !== "string") return null;
-  const match = /^\d{4}-\d{2}-\d{2}(?:[ T]|$)/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[ T]|$)/.exec(value);
   if (!match) return null;
-  const datePart = value.slice(0, 10);
-  const [year, month, day] = datePart.split("-").map(Number);
+  const [, yearText, monthText, dayText] = match;
+  const year = Number(yearText), month = Number(monthText), day = Number(dayText);
   const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date.getTime() - 14 * 3_600_000 : null;
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return date.getTime() - 14 * 3_600_000;
 }
 
 export function parseRewardSnapshot(payload: unknown, pocketId: string): RewardSnapshot {
@@ -111,10 +113,16 @@ export function observeRewardSnapshot(previous: RewardAccount | null, snapshot: 
   if (!Number.isFinite(usdRub) || usdRub <= 0) throw new Error("Exchange rate unavailable");
   if (previous && now <= previous.observedAt) return previous;
   if (previous && snapshot.totalUsdCents < previous.totalUsdCents) throw new Error("Deposit counter decreased");
-  const account: RewardAccount = previous ? { ...previous, deposits: [...previous.deposits], access: previous.access ? { ...previous.access } : null } : { totalUsdCents: 0, observedAt: now, consumedUsdCents: 0, deposits: [], access: null, points: 0, lastSpinAt: null, history: [] };
+  const account: RewardAccount = previous
+    ? { ...previous, deposits: [...previous.deposits], access: previous.access ? { ...previous.access } : null }
+    : { totalUsdCents: 0, observedAt: now, consumedUsdCents: 0, deposits: [], access: null, points: 0, lastSpinAt: null, history: [] };
   account.rewardCycle = previous ? rewardCycleFor(previous) : 0;
   const delta = snapshot.totalUsdCents - account.totalUsdCents;
-  const from = previous ? previous.totalUsdCents === 0 && snapshot.firstDepositEarliest !== null ? Math.max(previous.observedAt, snapshot.firstDepositEarliest) : previous.observedAt : snapshot.firstDepositEarliest;
+  const from = previous
+    ? previous.totalUsdCents === 0 && snapshot.firstDepositEarliest !== null
+      ? Math.max(previous.observedAt, snapshot.firstDepositEarliest)
+      : previous.observedAt
+    : snapshot.firstDepositEarliest;
   if (delta > 0 && from !== null && from <= now && from > now - REWARD_ACCESS_MS) {
     const rubKopecks = Math.floor(delta * usdRub);
     if (!Number.isSafeInteger(rubKopecks)) throw new Error("Invalid deposit amount");
