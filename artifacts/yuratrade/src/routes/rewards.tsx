@@ -26,11 +26,10 @@ function displaySlots(values: readonly number[]): readonly WheelSlot[] {
     label: String(value),
     value,
     unit: "coins" as const,
-    // Zero-coin is a valid result sector; ruble sectors alone have zero weight.
     weight: value === 0 ? 20 : 10,
   })), ...RUBLE_SECTORS];
 }
-const FALLBACK_SLOTS = displaySlots([100, 50, 500, 1000, 0]);
+const FALLBACK_SLOTS = displaySlots([500, 100, 50, 1000, 0]);
 
 function RewardsRoute() {
   const [client] = useState(() => new QueryClient());
@@ -60,14 +59,8 @@ function RewardsPage() {
   const formatDate = (value: number) => new Date(value).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   const mutation = useMutation({
-    mutationFn: () => spinRewards(),
-    retry: false,
-    onMutate: () => {
-      window.clearTimeout(timer.current);
-      setResult(null);
-      setFrozen(null);
-      setSpinning(true);
-    },
+    mutationFn: () => spinRewards(), retry: false,
+    onMutate: () => { window.clearTimeout(timer.current); setResult(null); setFrozen(null); setSpinning(true); },
     onSuccess: (next) => {
       client.setQueryData(queryKey, next);
       const prize = next.history[0]?.prize ?? 0;
@@ -75,30 +68,18 @@ function RewardsPage() {
       const index = slotIndexForPrize(slots, prize);
       setFrozen({ slots, index, snapshotKey: rewardPresentationKey(id, next) });
       setRotation(rotationForSlot(rotationRef.current, index, slots.length, reduced ? 0 : 4));
-      timer.current = window.setTimeout(() => {
-        setResult(prize);
-        setSpinning(false);
-      }, reduced ? 0 : WHEEL_SPIN_MS + 80);
+      timer.current = window.setTimeout(() => { setResult(prize); setSpinning(false); }, reduced ? 0 : WHEEL_SPIN_MS + 80);
     },
-    onError: () => {
-      setSpinning(false);
-      void client.invalidateQueries({ queryKey });
-    },
+    onError: () => { setSpinning(false); void client.invalidateQueries({ queryKey }); },
   });
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(REWARD_STORAGE_KEY);
-      if (raw) setLegacyPoints(parseRewardState(raw).points);
-    } catch { /* Keep legacy device data untouched. */ }
+    try { const raw = localStorage.getItem(REWARD_STORAGE_KEY); if (raw) setLegacyPoints(parseRewardState(raw).points); } catch { /* Keep legacy device data untouched. */ }
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReduced(mq.matches);
     const on = () => setReduced(mq.matches);
     mq.addEventListener("change", on);
-    return () => {
-      window.clearTimeout(timer.current);
-      mq.removeEventListener("change", on);
-    };
+    return () => { window.clearTimeout(timer.current); mq.removeEventListener("change", on); };
   }, []);
 
   const cycle = state?.cycleNumber ?? 1;
@@ -112,10 +93,7 @@ function RewardsPage() {
 
   useEffect(() => {
     if (busy || !frozen) return;
-    if (!state || frozen.snapshotKey !== rewardPresentationKey(id, state)) {
-      setFrozen(null);
-      setResult(null);
-    }
+    if (!state || frozen.snapshotKey !== rewardPresentationKey(id, state)) { setFrozen(null); setResult(null); }
   }, [state, id, busy, frozen]);
 
   useEffect(() => {
@@ -132,7 +110,6 @@ function RewardsPage() {
   const reason = !state ? t("rewards.checking")
     : state.checkUnavailable ? t("rewards.checkUnavailable")
     : !state.active ? t("rewards.locked")
-    : state.permanentAccess && !state.canSpin && state.nextSpinAt ? t("rewards.nextSpinAt", { date: formatDate(state.nextSpinAt) })
     : state.remainingSpins <= 0 ? t("rewards.noSpinsLeft")
     : !state.canSpin && state.nextSpinAt ? t("rewards.nextSpinAt", { date: formatDate(state.nextSpinAt) })
     : null;
@@ -152,7 +129,7 @@ function RewardsPage() {
         <p className="mt-2 text-sm leading-relaxed text-muted">{t("rewards.intro")}</p>
         <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-3">
           <p className="text-xs text-dim">{t("rewards.balance")}</p>
-          <p data-testid="text-reward-balance" className="flex items-center gap-2 font-mono text-2xl font-bold text-blue-soft tabular-nums"><Coins className="size-6" aria-hidden="true" /> {state ? format(state.points) : "—"}</p>
+          <p data-testid="text-reward-balance" className="flex items-center gap-2 font-mono text-2xl font-bold text-blue-soft tabular-nums"><Coins className="size-6" aria-hidden="true" /> {format(state?.points ?? 0)}</p>
         </div>
       </section>
 
@@ -161,34 +138,40 @@ function RewardsPage() {
           <span data-testid="text-reward-cycle" className="rounded-full bg-blue/10 px-3 py-1 font-semibold text-blue-soft">{t("rewards.currentPeriod", { n: cycle })}</span>
           {state ? <span data-testid="text-reward-multiplier" className="rounded-full border border-blue-soft/30 bg-blue/10 px-3 py-1 font-bold text-blue-soft">{t("rewards.multiplier", { n: state.multiplier })}</span> : null}
         </div>
-        <RewardWheel slots={slots} usedCount={0} rotation={rotation} spinning={spinning} reducedMotion={reduced} highlight={highlight} formatValue={format} unit={t("rewards.points")} ariaLabel={t("rewards.wheelLabel", { list: slots.map((slot) => slot.unit === "rub" ? `${slot.label} тыс. ₽` : format(slot.value)).join(", ") })} />
-        {terminal || state?.capReached ? <p data-testid="text-reward-terminal" className="mt-4 flex gap-2 rounded-xl border border-warn/30 bg-warn/5 px-3 py-2 text-sm text-fg"><Lock className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" /> {t(state?.capReached ? "rewards.capReached" : "rewards.terminal")}</p> : null}
-        <button type="button" data-testid="button-spin-rewards" onClick={() => mutation.mutate()} disabled={!canSpin} aria-describedby={reason ? "spin-reason" : undefined} className="btn-prime mt-4 flex min-h-12 w-full disabled:cursor-not-allowed">
+        <RewardWheel slots={slots} usedCount={0} rotation={rotation} spinning={spinning} reducedMotion={reduced} highlight={highlight} formatValue={format} unit={t("rewards.points")} ariaLabel={t("rewards.wheelLabel")} />
+        {terminal || state?.capReached ? <p data-testid="text-reward-terminal" className="mt-4 flex gap-2 rounded-xl border border-warn/30 bg-warn/5 px-3 py-2 text-sm text-fg"><Lock className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" />{terminal ? t("rewards.finished") : t("rewards.spinZero")}</p> : null}
+        <button type="button" data-testid="button-spin-rewards" onClick={() => mutation.mutate()} disabled={!canSpin} aria-describedby={reason ? "spin-reason" : undefined} className="btn-prime mt-4 flex w-full items-center justify-center gap-2">
           <RotateCw aria-hidden="true" className={`size-4 ${busy ? "animate-spin motion-reduce:animate-none" : ""}`} /> {label}
         </button>
         {reason && !busy ? <p id="spin-reason" data-testid="text-spin-reason" className="mt-2 text-center text-sm text-muted">{reason}</p> : null}
-        <div aria-live="polite" role="status">{result !== null && !spinning ? <p data-testid="text-reward-result" className="pop mt-3 rounded-xl border border-blue/25 bg-blue/5 px-3 py-3 text-center text-sm font-semibold text-blue-soft">{result > 0 ? t("rewards.result", { prize: format(result) }) : t("rewards.resultZero")}</p> : null}</div>
+        <div aria-live="polite" role="status">{result !== null && !spinning ? <p data-testid="text-reward-result" className="pop mt-3 rounded-xl border border-blue/25 bg-blue/5 px-3 py-3 text-center font-bold text-fg">{t("rewards.result", { amount: format(result) })}</p> : null}</div>
         {error ? <p role="alert" data-testid="status-reward-error" className="mt-3 text-sm text-loss">{t("rewards.serverError")}</p> : null}
         <p className="mt-3 text-center text-xs text-dim">{t("rewards.dailyLimit")}</p>
+
+        <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-4">
+          <button type="button" disabled aria-disabled="true" data-testid="button-reward-withdraw" className="btn-ghost flex w-full cursor-not-allowed items-center justify-center opacity-60">Вывод — Недоступно</button>
+          <div className="mt-3 space-y-1 text-xs leading-relaxed text-muted">
+            <p>При пополнении от 5 000 ₽: 1 000 монет = 5 000 ₽</p>
+            <p>При пополнении от 20 000 ₽: 1 000 монет = 20 000 ₽</p>
+            <p>При пополнении от 50 000 ₽: 1 000 монет = 50 000 ₽</p>
+          </div>
+        </div>
       </section>
 
       <section className="panel rise rise-4 space-y-3 p-5" data-testid="status-reward-access">
         <h2 className="font-bold text-fg">{t("rewards.accessTitle")}</h2>
-        <p className="text-sm leading-relaxed text-muted">{t(state?.permanentAccess ? "rewards.adminRules" : "rewards.rules")}</p>
-        {!error ? <p role="status" aria-live="polite" data-testid="status-reward-auto-open" className="text-sm text-blue-soft">{state?.permanentAccess ? t("rewards.adminPermanent") : state?.active ? t("rewards.autoOpened") : t("rewards.waitingAuto")}</p> : null}
+        <p className="text-sm leading-relaxed text-muted">{t("rewards.rules")}</p>
         {state ? <div className="space-y-1 rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
-          <p data-testid="text-reward-coin-cap">{t("rewards.remainingAllowance", { remaining: format(state.remainingCoins), limit: format(state.coinCap) })}</p>
-          {state.permanentAccess ? <p data-testid="text-reward-admin-access" className="font-semibold text-blue-soft">{t("rewards.adminPermanent")}</p> : <p>{t("rewards.confirmedDeposits", { amount: format(state.recentRub) })}</p>}
-          {!state.permanentAccess ? <p data-testid="text-reward-checked-at" className="text-muted">{t("rewards.checkedAt", { date: formatDate(state.checkedAt) })}</p> : null}
-          {!state.permanentAccess ? <p className="text-muted">{state.active && state.accessUntil ? t("rewards.accessUntil", { date: formatDate(state.accessUntil), count: state.remainingSpins }) : t("rewards.locked")}</p> : null}
+          {!state.permanentAccess ? <p>{t("rewards.confirmedDeposits", { amount: format(state.confirmedDepositsRub ?? 0) })}</p> : null}
+          {!state.permanentAccess ? <p className="text-muted">{t("rewards.checkedAt", { date: formatDate(state.checkedAt) })}</p> : null}
+          {!state.permanentAccess ? <p className="text-muted">{state.active && state.accessUntil ? t("rewards.accessUntil", { date: formatDate(state.accessUntil), count: state.remainingSpins }) : t("rewards.accessNotActive")}</p> : null}
         </div> : query.isPending ? <div className="h-16 animate-pulse rounded-xl bg-white/5 motion-reduce:animate-none" role="status" aria-label={t("rewards.checking")} /> : null}
-        {error ? <button type="button" data-testid="button-refresh-rewards" className="btn-ghost text-sm text-blue-soft disabled:opacity-50" disabled={query.isFetching || busy} onClick={() => { mutation.reset(); setFrozen(null); setResult(null); void query.refetch(); }}>{query.isFetching ? t("rewards.checking") : t("rewards.refresh")}</button> : null}
-        {!state?.permanentAccess ? <><p className="text-xs leading-relaxed text-dim">{t("rewards.trackingNote")}</p><p className="text-sm leading-relaxed text-muted">{t("rewards.autoChecks")}</p></> : null}
+        {error ? <button type="button" data-testid="button-refresh-rewards" className="btn-ghost text-sm text-blue-soft disabled:opacity-50" disabled={query.isFetching || busy} onClick={() => mutation.reset()}>{t("rewards.retryCheck")}</button> : null}
       </section>
 
       <section className="panel p-4">
         <h2 className="font-bold text-fg">{t("rewards.history")}</h2>
-        {state?.history.length ? <ul className="mt-3 space-y-2">{state.history.map((entry, index) => <li key={`${entry.at}-${index}`} data-testid={`row-reward-${entry.at}`} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm"><span className="text-muted">{formatDate(entry.at)}</span><b className={`shrink-0 font-mono tabular-nums ${entry.prize > 0 ? "text-fg" : "text-dim"}`}>+{format(entry.prize)} {t("rewards.points")}</b></li>)}</ul> : <p className="mt-2 text-sm text-dim">{query.isPending ? t("gate.loadingAccess") : t("rewards.empty")}</p>}
+        {state?.history.length ? <ul className="mt-3 space-y-2">{state.history.map((entry, index) => <li key={`${entry.at}-${index}`} data-testid={`row-reward-${entry.at}`} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-sm"><span className="text-muted">{formatDate(entry.at)}</span><span className="font-mono font-bold text-blue-soft">+{format(entry.prize)}</span></li>)}</ul> : <p className="mt-2 text-sm text-muted">{t("rewards.historyEmpty")}</p>}
       </section>
       {legacyPoints !== null ? <p className="px-1 text-xs leading-relaxed text-dim">{t("rewards.legacyPoints", { amount: format(legacyPoints) })}</p> : null}
     </div>
