@@ -2,6 +2,11 @@ export const REWARD_DAY_MS = 86_400_000;
 export const REWARD_ACCESS_MS = 3 * REWARD_DAY_MS;
 export const REWARD_COIN_CAP = 700;
 
+// Temporary historical-deposit grant: Kyiv time, Dec 3–7, 2026 inclusive.
+// Kyiv is UTC+02:00 during this winter period; the end is exclusive.
+export const HISTORICAL_DEPOSIT_GRANT_START = Date.parse("2026-12-03T00:00:00+02:00");
+export const HISTORICAL_DEPOSIT_GRANT_END = Date.parse("2026-12-08T00:00:00+02:00");
+
 export type RewardDeposit = { rubKopecks: number; from: number; throughUsdCents: number };
 export type RewardAccount = {
   totalUsdCents: number;
@@ -105,7 +110,9 @@ export function parseRewardSnapshot(payload: unknown, pocketId: string): RewardS
   const raw = user?.sum_deposits;
   const total = typeof raw === "number" || (typeof raw === "string" && raw.trim() !== "") ? Number(raw) : NaN;
   const count = Number(user?.count_deposits);
-  if (String(user?.uid) !== pocketId || !Number.isFinite(total) || total < 0 || !Number.isSafeInteger(Math.round(total * 100)) || !Number.isInteger(count) || count < 0 || (count === 0 && total > 0)) throw new Error("Unconfirmed deposit data");
+  if (String(user?.uid) !== pocketId || !Number.isFinite(total) || total < 0 || !Number.isSafeInteger(Math.round(total * 100)) || !Number.isInteger(count) || count < 0 || (count === 0 && total > 0)) {
+    throw new Error("Invalid deposit data");
+  }
   return { totalUsdCents: Math.round(total * 100), firstDepositEarliest: firstDepositEarliest(user.date_ftd) };
 }
 
@@ -134,7 +141,19 @@ export function observeRewardSnapshot(previous: RewardAccount | null, snapshot: 
   const recentRub = account.deposits.reduce((sum, deposit) => sum + deposit.rubKopecks, 0);
   const unused = account.deposits.filter((deposit) => deposit.throughUsdCents > account.consumedUsdCents);
   const unusedRub = unused.reduce((sum, deposit) => sum + deposit.rubKopecks, 0);
-  if ((!account.access || account.access.until <= now) && recentRub >= 500_000 && unusedRub >= 500_000) {
+
+  // During the one-time campaign, use Pocket Option's lifetime sum_deposits
+  // for accounts that have not yet entered a reward cycle. Grant only the
+  // remaining campaign window; never extend it beyond midnight Kyiv time Dec 8.
+  const campaignOpen = now >= HISTORICAL_DEPOSIT_GRANT_START && now < HISTORICAL_DEPOSIT_GRANT_END;
+  const historicalRub = Math.floor(snapshot.totalUsdCents * usdRub);
+  const eligibleHistorical = campaignOpen && account.rewardCycle === 0 && !account.access && historicalRub >= 500_000;
+  if (eligibleHistorical) {
+    account.deposits = [{ rubKopecks: historicalRub, from: now, throughUsdCents: snapshot.totalUsdCents }];
+    account.access = { until: HISTORICAL_DEPOSIT_GRANT_END, multiplier: rewardMultiplier(historicalRub), spins: 0 };
+    account.rewardCycle = 1;
+    account.consumedUsdCents = snapshot.totalUsdCents;
+  } else if ((!account.access || account.access.until <= now) && recentRub >= 500_000 && unusedRub >= 500_000) {
     const newestLowerBound = Math.max(...unused.map((deposit) => deposit.from));
     account.access = { until: newestLowerBound + REWARD_ACCESS_MS, multiplier: rewardMultiplier(recentRub), spins: 0 };
     account.rewardCycle = Math.min(3, account.rewardCycle + 1);
