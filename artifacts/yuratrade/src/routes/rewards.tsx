@@ -7,7 +7,7 @@ import { parseRewardState, REWARD_STORAGE_KEY } from "@/lib/rewards";
 import { readRewards, spinRewards } from "@/lib/rewards-api";
 import { usePocket } from "@/lib/pocket";
 import { RewardWheel, rotationForSlot, WHEEL_SPIN_MS } from "@/components/reward-wheel";
-import { slotIndexForPrize } from "@/lib/reward-policy";
+import { slotIndexForPrize, type WheelSlot } from "@/lib/reward-policy";
 import { REWARD_AUTOMATIC_QUERY_OPTIONS, rewardPresentationKey } from "@/lib/reward-ui-policy";
 
 export const Route = createFileRoute("/rewards")({
@@ -15,23 +15,30 @@ export const Route = createFileRoute("/rewards")({
   head: () => ({ meta: [{ title: "Колесо бонусов · PRIME BOT" }] }),
 });
 
-const FALLBACK_SLOTS = [100, 50, 500, 1000, 0] as const;
+const FALLBACK_SLOTS: readonly WheelSlot[] = [
+  { id: "coin-100", label: "100", value: 100, unit: "coins", weight: 10 },
+  { id: "coin-50", label: "50", value: 50, unit: "coins", weight: 10 },
+  { id: "coin-500", label: "500", value: 500, unit: "coins", weight: 10 },
+  { id: "coin-1000", label: "1000", value: 1000, unit: "coins", weight: 10 },
+  { id: "coin-0", label: "0", value: 0, unit: "coins", weight: 20 },
+  { id: "rub-5000", label: "5 000 ₽", value: 5000, unit: "rub", weight: 0 },
+  { id: "rub-20000", label: "20 000 ₽", value: 20000, unit: "rub", weight: 0 },
+  { id: "rub-50000", label: "50 000 ₽", value: 50000, unit: "rub", weight: 0 },
+];
 
 function RewardsRoute() {
   const [client] = useState(() => new QueryClient());
   return <QueryClientProvider client={client}><RewardsPage /></QueryClientProvider>;
 }
 
-type Frozen = { slots: readonly number[]; used: number; index: number; snapshotKey: string };
+type Frozen = { slots: readonly WheelSlot[]; used: number; index: number; snapshotKey: string };
 
 function RewardsPage() {
   const { language, t } = useLanguage();
   const { id } = usePocket();
   const client = useQueryClient();
   const queryKey = ["rewards", id] as const;
-  const query = useQuery({
-    queryKey, queryFn: () => readRewards(), ...REWARD_AUTOMATIC_QUERY_OPTIONS,
-  });
+  const query = useQuery({ queryKey, queryFn: () => readRewards(), ...REWARD_AUTOMATIC_QUERY_OPTIONS });
   const state = query.data;
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<number | null>(null);
@@ -56,7 +63,6 @@ function RewardsPage() {
       setSpinning(true);
     },
     onSuccess: (next) => {
-      // Server state commits immediately, independent of the animation.
       client.setQueryData(queryKey, next);
       const prize = next.history[0]?.prize ?? 0;
       const slots = next.wheelSlots;
@@ -70,7 +76,6 @@ function RewardsPage() {
     },
     onError: () => {
       setSpinning(false);
-      // Lost response after commit: reload saved state, never re-spin.
       void client.invalidateQueries({ queryKey });
     },
   });
@@ -79,9 +84,7 @@ function RewardsPage() {
     try {
       const raw = localStorage.getItem(REWARD_STORAGE_KEY);
       if (raw) setLegacyPoints(parseRewardState(raw).points);
-    } catch {
-      // Old device value stays untouched and is never used for awards.
-    }
+    } catch {}
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReduced(mq.matches);
     const on = () => setReduced(mq.matches);
@@ -110,14 +113,11 @@ function RewardsPage() {
   }, [state, id, busy, frozen]);
 
   useEffect(() => {
-    if (mutation.isError && query.isSuccess && query.dataUpdatedAt >= mutation.submittedAt) {
-      mutation.reset();
-    }
+    if (mutation.isError && query.isSuccess && query.dataUpdatedAt >= mutation.submittedAt) mutation.reset();
   }, [mutation.isError, mutation.submittedAt, mutation.reset, query.isSuccess, query.dataUpdatedAt]);
 
   useEffect(() => {
     if (!state || busy || shownFrozen) return;
-    // Reopening or refreshing must show the last used sector, not a boundary.
     const count = state.wheelSlots.length;
     const index = state.spinPosition > 0 ? slotIndexForPrize(state.wheelSlots, state.history[0]?.prize ?? 0) : 0;
     setRotation(rotationForSlot(0, index, count, 0));
@@ -129,13 +129,13 @@ function RewardsPage() {
       ? t("rewards.checkUnavailable")
     : !state.active
       ? t("rewards.locked")
-      : state.permanentAccess && !state.canSpin && state.nextSpinAt
-        ? t("rewards.nextSpinAt", { date: formatDate(state.nextSpinAt) })
-      : state.remainingSpins <= 0
-        ? t("rewards.noSpinsLeft")
-        : !state.canSpin && state.nextSpinAt
-          ? t("rewards.nextSpinAt", { date: formatDate(state.nextSpinAt) })
-          : null;
+    : state.permanentAccess && !state.canSpin && state.nextSpinAt
+      ? t("rewards.nextSpinAt", { date: formatDate(state.nextSpinAt) })
+    : state.remainingSpins <= 0
+      ? t("rewards.noSpinsLeft")
+    : !state.canSpin && state.nextSpinAt
+      ? t("rewards.nextSpinAt", { date: formatDate(state.nextSpinAt) })
+    : null;
 
   const label = spinning || mutation.isPending
     ? t("rewards.spinning")
@@ -153,9 +153,6 @@ function RewardsPage() {
         <h1 className="mt-2 text-2xl font-extrabold text-fg">{t("rewards.title")}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">{t("rewards.intro")}</p>
         <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-3">
-          <div>
-            <p className="text-xs text-dim">{t("rewards.balance")}</p>
-          </div>
           <p data-testid="text-reward-balance" className="flex items-center gap-2 font-mono text-2xl font-bold text-blue-soft tabular-nums">
             <Coins className="size-6" aria-hidden="true" /> {state ? format(state.points) : "—"}
           </p>
@@ -176,23 +173,15 @@ function RewardsPage() {
           highlight={highlight}
           formatValue={format}
           unit={t("rewards.points")}
-          ariaLabel={t("rewards.wheelLabel", { list: slots.map((v) => format(v)).join(", ") })}
+          ariaLabel={t("rewards.wheelLabel", { list: slots.map((slot) => slot.unit === "rub" ? slot.label : format(slot.value)).join(", ") })}
         />
         {terminal || state?.capReached ? (
           <p data-testid="text-reward-terminal" className="mt-4 flex gap-2 rounded-xl border border-warn/30 bg-warn/5 px-3 py-2 text-sm leading-relaxed text-fg">
             <Lock className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" /> {t(state?.capReached ? "rewards.capReached" : "rewards.terminal")}
           </p>
         ) : null}
-        <button
-          type="button"
-          data-testid="button-spin-rewards"
-          onClick={() => mutation.mutate()}
-          disabled={!canSpin}
-          aria-describedby={reason ? "spin-reason" : undefined}
-          className="btn-prime mt-4 flex min-h-12 w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-soft disabled:cursor-not-allowed"
-        >
-          <RotateCw aria-hidden="true" className={`size-4 ${busy ? "animate-spin motion-reduce:animate-none" : ""}`} />
-          {label}
+        <button type="button" data-testid="button-spin-rewards" onClick={() => mutation.mutate()} disabled={!canSpin} aria-describedby={reason ? "spin-reason" : undefined} className="btn-prime mt-4 flex min-h-12 w-full">
+          <RotateCw aria-hidden="true" className={`size-4 ${busy ? "animate-spin motion-reduce:animate-none" : ""}`} /> {label}
         </button>
         {reason && !busy ? <p id="spin-reason" data-testid="text-spin-reason" className="mt-2 text-center text-sm text-muted">{reason}</p> : null}
         <div aria-live="polite" role="status">
@@ -203,7 +192,6 @@ function RewardsPage() {
           ) : null}
         </div>
         {error ? <p role="alert" data-testid="status-reward-error" className="mt-3 text-sm text-loss">{t("rewards.serverError")}</p> : null}
-        <p className="mt-3 text-center text-xs text-dim">{t("rewards.dailyLimit")}</p>
       </section>
 
       <section className="panel rise rise-4 space-y-3 p-5" data-testid="status-reward-access">
@@ -216,29 +204,9 @@ function RewardsPage() {
           <div className="space-y-1 rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
             <p data-testid="text-reward-coin-cap">{t("rewards.remainingAllowance", { remaining: format(state.remainingCoins), limit: format(state.coinCap) })}</p>
             {state.permanentAccess ? <p data-testid="text-reward-admin-access" className="font-semibold text-blue-soft">{t("rewards.adminPermanent")}</p> : <p>{t("rewards.confirmedDeposits", { amount: format(state.recentRub) })}</p>}
-            {!state.permanentAccess ? <p data-testid="text-reward-checked-at" className="text-muted">
-              {t("rewards.checkedAt", { date: formatDate(state.checkedAt) })}
-            </p> : null}
-            {!state.permanentAccess ? <p className="text-muted">
-              {state.active && state.accessUntil ? t("rewards.accessUntil", { date: formatDate(state.accessUntil), count: state.remainingSpins }) : t("rewards.locked")}
-            </p> : null}
           </div>
-        ) : query.isPending ? (
-          <div className="h-16 animate-pulse rounded-xl bg-white/5 motion-reduce:animate-none" role="status" aria-label={t("rewards.checking")} />
-        ) : null}
-        {error ? <button
-          type="button"
-          data-testid="button-refresh-rewards"
-          className="btn-ghost text-sm text-blue-soft disabled:opacity-50"
-          disabled={query.isFetching || busy}
-          onClick={() => { mutation.reset(); setFrozen(null); setResult(null); void query.refetch(); }}
-        >
-          {query.isFetching ? t("rewards.checking") : t("rewards.refresh")}
-        </button> : null}
-        {!state?.permanentAccess ? <>
-          <p className="text-xs leading-relaxed text-dim">{t("rewards.trackingNote")}</p>
-          <p className="text-sm leading-relaxed text-muted">{t("rewards.autoChecks")}</p>
-        </> : null}
+        ) : query.isPending ? <div className="h-16 animate-pulse rounded-xl bg-white/5" /> : null}
+        {error ? <button type="button" data-testid="button-refresh-rewards" className="btn-ghost text-sm text-blue-soft" onClick={() => { mutation.reset(); setFrozen(null); setResult(null); void query.refetch(); }}>{t("rewards.refresh")}</button> : null}
       </section>
 
       <section className="panel p-4">
