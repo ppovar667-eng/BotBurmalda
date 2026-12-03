@@ -149,7 +149,7 @@ function RewardsPage() {
         <p className="mt-3 text-center text-xs text-dim">{t("rewards.dailyLimit")}</p>
 
         <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-4">
-          <button type="button" disabled aria-disabled="true" data-testid="button-reward-withdraw" className="btn-ghost flex w-full cursor-not-allowed items-center justify-center opacity-60">Вывод — Недоступно</button>
+          <button type="button" disabled aria-disabled="true" data-testid="button-reward-withdraw" className="btn-ghost flex w-full cursor-not-allowed items-center justify-center opacity-60">Вывод от 1 000 монет — Недоступно</button>
           <div className="mt-3 space-y-1 text-xs leading-relaxed text-muted">
             <p>При пополнении от 5 000 ₽: 1 000 монет = 5 000 ₽</p>
             <p>При пополнении от 20 000 ₽: 1 000 монет = 20 000 ₽</p>
