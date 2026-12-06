@@ -28,3 +28,17 @@ mtime_ms = 1796233246673
 storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:6a850061-6848-4982-a8d2-8780072c189c/b380df4d-284e-4d06-b7de-b25560037fcd/2741a9d6-309c-4f99-9428-afa4cd883d3e"
 storage_version_token = "1796233263362773"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "3cAuWu0zu07YCUlDD8Gki"
+uri = "file://generated-artifacts/prime-bot-source.zip"
+type = "unspecified"
+title = "PRIME BOT — архив исходников"
+description = "Текущая версия бота с интерфейсом, серверным кодом, изображениями и конфигурацией. Без секретных ключей и данных пользователей."
+logical_id = "702ae061-7fa1-4cc7-8727-8c083ec470e4"
+content_hash = "sha256:6c87a9adc6e59b84d6d64db318919768bdb7e578130e48d38e59c4d422e443cf"
+size = 1737298
+mtime_ms = 1796593097989
+storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:6a850061-6848-4982-a8d2-8780072c189c/702ae061-7fa1-4cc7-8727-8c083ec470e4/acd81461-2386-419f-a6d0-12aa9111f0a8"
+storage_version_token = "1796593106573784"
+content_type = "application/octet-stream"
