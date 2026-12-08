@@ -90,7 +90,7 @@ const copy = {
   "rewards.confirmedDeposits": ["Подтверждено за 3 дня: {amount} ₽", "Підтверджено за 3 дні: {amount} ₽", "Confirmed in 3 days: ₽{amount}"],
   "rewards.accessUntil": ["Доступ до {date}. Осталось прокруток: {count}.", "Доступ до {date}. Залишилося обертань: {count}.", "Access until {date}. Spins remaining: {count}."],
   "rewards.nextSpinAt": ["Следующая прокрутка: {date}.", "Наступне обертання: {date}.", "Next spin: {date}."],
-  "rewards.noSpinsLeft": ["Прокрутки этого доступа закончились.", "Обертання цього доступу закінчились.", "No spins left in this access period."],
+  "rewards.noSpinsLeft": ["Прокрутки этого доступа закончились.\nСделайте следующий депозит", "Обертання цього доступу закінчились.\nЗробіть наступний депозит", "No spins left in this access period.\nMake your next deposit"],
   "rewards.locked": ["Доступ закрыт: нет нового подтверждённого пополнения от 5 000 ₽.", "Доступ закрито: немає нового підтвердженого поповнення від 5 000 ₽.", "Access closed: no new confirmed deposit of at least ₽5,000."],
   "rewards.checking": ["Проверяем пополнения…", "Перевіряємо поповнення…", "Checking deposits…"],
   "rewards.refresh": ["Проверить сейчас", "Перевірити зараз", "Check now"],
